@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { LogIn, LogOut, Check, MapPin } from "lucide-react";
 import { chamCongVao, chamCongRa } from "@/app/(app)/cham-cong/actions";
 import { NhanTrangThai } from "@/components/ui/NhanTrangThai";
@@ -14,6 +14,12 @@ export function NutChamCong({ gioVao, gioRa, trangThai, banKinhM, khoaViTri }: {
   const [loi, setLoi] = useState<{ chu: string; ngoaiVung: boolean } | null>(null);
   const [dangLayViTri, setDangLayViTri] = useState(false);
   const [dang, batDau] = useTransition();
+  // Trang đã chạy được trên máy này chưa. Máy quá cũ không chạy được thì dòng nhắc dưới nút vẫn hiện (tự tắt khi trang chạy được).
+  const [chay, setChay] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setChay(true), 0);
+    return () => clearTimeout(t);
+  }, []);
   const bayGio = () => new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit" });
 
   const cham = (loai: "vao" | "ra") => {
@@ -28,7 +34,12 @@ export function NutChamCong({ gioVao, gioRa, trangThai, banKinhM, khoaViTri }: {
       }
       setTam((t) => ({ ...t, [loai]: bayGio() }));
       // Lấy GPS không được vẫn gửi (null): máy chủ quyết định có cần vị trí hay không; nếu cần sẽ trả lỗi, ta ưu tiên nêu đúng lý do GPS.
-      const kq = await (loai === "vao" ? chamCongVao : chamCongRa)("toaDo" in gps ? gps.toaDo : null, "loi" in gps ? gps.loi : undefined);
+      let kq: { loi?: string; ngoaiVung?: boolean };
+      try {
+        kq = await (loai === "vao" ? chamCongVao : chamCongRa)("toaDo" in gps ? gps.toaDo : null, "loi" in gps ? gps.loi : undefined);
+      } catch {
+        kq = { loi: "Chưa gửi được lên máy chủ (mạng yếu hoặc trang đã cũ). Tải lại trang rồi bấm lại." };
+      }
       if (kq?.loi) {
         setTam((t) => ({ ...t, [loai]: undefined }));
         setLoi({ chu: "loi" in gps && !kq.ngoaiVung ? gps.loi : kq.loi, ngoaiVung: !!kq.ngoaiVung });
@@ -75,6 +86,7 @@ export function NutChamCong({ gioVao, gioRa, trangThai, banKinhM, khoaViTri }: {
         </div>
       </dl>
 
+      {!chay && <p className="mt-3 text-[12px] text-muc-3">Nếu nút chưa bấm được và đồng hồ vẫn hiện --:--:--, trình duyệt của bạn đã cũ: hãy cập nhật hoặc mở bằng Chrome/Safari bản mới.</p>}
       {khoaViTri && !loi && (
         <p className="mt-3 flex items-center justify-center gap-1.5 text-[12px] text-muc-3"><MapPin strokeWidth={1.7} className="h-3.5 w-3.5" aria-hidden />Chỉ chấm công được trong phạm vi {banKinhM} m quanh văn phòng (cần bật định vị).</p>
       )}

@@ -35,7 +35,7 @@ export function kiemViTri(cau: CauHinhViTri, toaDo: unknown): KetQuaViTri {
   if (!cau.daXacNhan) return { ok: true, khoangCachM: null };
   if (!toaDoHopLe(toaDo)) return { ok: false, loi: "Chưa lấy được vị trí của bạn. Bật định vị (GPS) cho trình duyệt rồi thử lại." };
   if (toaDo.doChinhXac !== null && toaDo.doChinhXac > DO_CHINH_XAC_TOI_DA_M)
-    return { ok: false, loi: `Định vị đang sai lệch khoảng ${Math.round(toaDo.doChinhXac)} m, chưa đủ chính xác. Ra chỗ thoáng hoặc bật "vị trí chính xác" rồi thử lại.` };
+    return { ok: false, loi: `Định vị đang sai lệch khoảng ${Math.round(toaDo.doChinhXac)} m, chưa đủ chính xác. Máy tính thường không có GPS nên hay bị vậy: hãy chấm công bằng điện thoại (bật "vị trí chính xác"), hoặc nộp phiếu "Chấm công ngoài công ty" ở mục Đơn từ.` };
   const m = Math.round(khoangCachMet(cau, toaDo));
   if (m > cau.banKinhM)
     return { ok: false, ngoaiVung: true, khoangCachM: m, loi: `Bạn đang cách văn phòng khoảng ${m} m, ngoài phạm vi ${cau.banKinhM} m nên chưa chấm công được. Nếu làm việc ngoài công ty, hãy nộp phiếu "Chấm công ngoài công ty" ở mục Đơn từ.` };
