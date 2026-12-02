@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { coVaiTro, layNguoiDungHienTai } from "@/lib/auth";
-import { layHoSoChamCong, ngayHomNayHCM, gioHienTaiHCM, layViTriChamCong } from "@/lib/data";
+import { layHoSoChamCong, ngayHomNayHCM, gioHienTaiHCM, layViTriChamCong, layBanKinhRieng } from "@/lib/data";
 import { BAN_KINH_CHAM_CONG_M, kiemViTri, khoangCachMet, toaDoHopLe, type KetQuaViTri } from "@/lib/dinh-vi";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { dbHr } from "@/lib/hr-db";
@@ -56,9 +56,10 @@ export async function chamCongVao(toaDo: unknown, loiGps?: string) {
   if ("loi" in ket) return { loi: ket.loi };
   const nhanVienId = ket.id;
   const cau = await layViTriChamCong();
-  const vt = kiemViTri(cau, toaDo);
+  const banKinhRieng = await layBanKinhRieng(nhanVienId);
+  const vt = kiemViTri(cau, toaDo, banKinhRieng);
   if (!vt.ok) {
-    await ghiLanLoi(nhanVienId, "vao", vt, toaDo, loiGps, cau.banKinhM);
+    await ghiLanLoi(nhanVienId, "vao", vt, toaDo, loiGps, Math.max(cau.banKinhM, banKinhRieng ?? 0));
     return { loi: vt.loi, ngoaiVung: !!vt.ngoaiVung };
   }
 
@@ -85,9 +86,10 @@ export async function chamCongRa(toaDo: unknown, loiGps?: string) {
   if ("loi" in ket) return { loi: ket.loi };
   const nhanVienId = ket.id;
   const cau = await layViTriChamCong();
-  const vt = kiemViTri(cau, toaDo);
+  const banKinhRieng = await layBanKinhRieng(nhanVienId);
+  const vt = kiemViTri(cau, toaDo, banKinhRieng);
   if (!vt.ok) {
-    await ghiLanLoi(nhanVienId, "ra", vt, toaDo, loiGps, cau.banKinhM);
+    await ghiLanLoi(nhanVienId, "ra", vt, toaDo, loiGps, Math.max(cau.banKinhM, banKinhRieng ?? 0));
     return { loi: vt.loi, ngoaiVung: !!vt.ngoaiVung };
   }
 

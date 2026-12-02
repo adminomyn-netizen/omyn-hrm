@@ -1,4 +1,5 @@
 import { hopViTri, tachViTri } from "@/lib/chuc-vu";
+import { dbHr } from "@/lib/hr-db";
 import type { CauHinhViTri } from "@/lib/dinh-vi";
 import { khongCanChamCong } from "@/lib/chuc-danh";
 import { soNgayNghi } from "@/lib/don-tu";
@@ -762,6 +763,15 @@ export async function layTongQuanCuaToi(userId: string) {
     donCho: donCho.count ?? 0,
     phieuMoiNhat: phieu[0] ? { tenKy: phieu[0].ky?.ten_ky ?? "", daChi: phieu[0].ky?.trang_thai === "da_chi" } : null,
   };
+}
+
+/** Bán kính chấm công riêng của một người (mét), null = dùng bán kính chung. Cột có thể chưa có trên DB cũ: lỗi thì coi như không có. */
+export async function layBanKinhRieng(nhanVienId: string | null | undefined): Promise<number | null> {
+  if (!nhanVienId) return null;
+  const { data, error } = await dbHr().from("nhan_vien").select("ban_kinh_cham_cong_rieng_m").eq("id", nhanVienId).maybeSingle();
+  if (error || !data) return null;
+  const v = (data as { ban_kinh_cham_cong_rieng_m: number | null }).ban_kinh_cham_cong_rieng_m;
+  return typeof v === "number" ? v : null;
 }
 
 /** Cấu hình vị trí chấm công (một dòng duy nhất). Đọc bằng khoá máy chủ; bảng chỉ cho phép đọc với người đã đăng nhập. */

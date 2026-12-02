@@ -31,10 +31,13 @@ export type KetQuaViTri =
   | { ok: false; loi: string; khoangCachM?: number; ngoaiVung?: boolean };
 
 /** Chưa xác nhận vị trí văn phòng thì chưa chặn (khoangCachM = null). Đã xác nhận: phải có GPS, đủ chính xác và nằm trong bán kính. */
-export function kiemViTri(cau: CauHinhViTri, toaDo: unknown): KetQuaViTri {
-  if (!cau.daXacNhan) return { ok: true, khoangCachM: null };
+export function kiemViTri(cau0: CauHinhViTri, toaDo: unknown, banKinhRiengM?: number | null): KetQuaViTri {
+  if (!cau0.daXacNhan) return { ok: true, khoangCachM: null };
+  // Người được cấp bán kính riêng (lớn hơn bán kính chung): dùng bán kính đó, và độ chính xác GPS tối đa nới theo.
+  const cau = banKinhRiengM && banKinhRiengM > cau0.banKinhM ? { ...cau0, banKinhM: banKinhRiengM } : cau0;
+  const doChinhXacToiDa = Math.max(DO_CHINH_XAC_TOI_DA_M, cau === cau0 ? 0 : cau.banKinhM);
   if (!toaDoHopLe(toaDo)) return { ok: false, loi: "Chưa lấy được vị trí của bạn. Bật định vị (GPS) cho trình duyệt rồi thử lại." };
-  if (toaDo.doChinhXac !== null && toaDo.doChinhXac > DO_CHINH_XAC_TOI_DA_M)
+  if (toaDo.doChinhXac !== null && toaDo.doChinhXac > doChinhXacToiDa)
     return { ok: false, loi: `Định vị đang sai lệch khoảng ${Math.round(toaDo.doChinhXac)} m, chưa đủ chính xác. Máy tính thường không có GPS nên hay bị vậy: hãy chấm công bằng điện thoại (bật "vị trí chính xác"), hoặc nộp phiếu "Chấm công ngoài công ty" ở mục Đơn từ.` };
   const m = Math.round(khoangCachMet(cau, toaDo));
   if (m > cau.banKinhM)

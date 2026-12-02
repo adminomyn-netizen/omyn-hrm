@@ -12,6 +12,7 @@ import {
   layChamCongKhoang,
   layHoSoChamCong,
   layViTriChamCong,
+  layBanKinhRieng,
   thangHienTaiHCM,
 } from "@/lib/data";
 import { layNguoiDungDaDuyet } from "@/lib/auth";
@@ -101,6 +102,8 @@ export default async function TrangChamCong({ searchParams }: { searchParams: Pr
   const nguoiDung = await layNguoiDungDaDuyet();
   const { nhanVienId, canChamCong } = await layHoSoChamCong(nguoiDung.id, nguoiDung.vaiTro);
   const viTri = await layViTriChamCong();
+  const banKinhRieng = await layBanKinhRieng(nhanVienId);
+  const banKinhHienThi = Math.max(viTri.banKinhM, banKinhRieng ?? 0);
 
   // Nhân viên chỉ thấy chấm công/lịch của CHÍNH MÌNH (chị Lâm chốt 12/10/2026).
   if (nguoiDung.vaiTro === "nhan_vien") {
@@ -114,7 +117,7 @@ export default async function TrangChamCong({ searchParams }: { searchParams: Pr
         {canChamCong ? (
           <section className="grid items-start gap-x-16 gap-y-10 lg:grid-cols-2">
             <DongHoHCM canGiua />
-            <NutChamCong gioVao={homNay?.gio_vao ?? null} gioRa={homNay?.gio_ra ?? null} trangThai={homNay?.trang_thai ?? null} banKinhM={viTri.banKinhM} khoaViTri={viTri.daXacNhan} />
+            <NutChamCong gioVao={homNay?.gio_vao ?? null} gioRa={homNay?.gio_ra ?? null} trangThai={homNay?.trang_thai ?? null} banKinhM={banKinhHienThi} khoaViTri={viTri.daXacNhan} />
           </section>
         ) : (
           <p className="text-[14px] text-muc-3">Chức vụ của bạn không phải chấm công.</p>
@@ -146,7 +149,7 @@ export default async function TrangChamCong({ searchParams }: { searchParams: Pr
         <>
           <section className="grid items-start gap-x-16 gap-y-10 lg:grid-cols-2">
             <DongHoHCM canGiua />
-            <NutChamCong gioVao={homNayCuaToi?.gio_vao ?? null} gioRa={homNayCuaToi?.gio_ra ?? null} trangThai={homNayCuaToi?.trang_thai ?? null} banKinhM={viTri.banKinhM} khoaViTri={viTri.daXacNhan} />
+            <NutChamCong gioVao={homNayCuaToi?.gio_vao ?? null} gioRa={homNayCuaToi?.gio_ra ?? null} trangThai={homNayCuaToi?.trang_thai ?? null} banKinhM={banKinhHienThi} khoaViTri={viTri.daXacNhan} />
           </section>
           <TuanNay suKien={suKienCuaToi} />
         </>
