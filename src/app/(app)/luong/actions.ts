@@ -211,6 +211,58 @@ export async function luuDongLuong(fd: FormData): Promise<KetQuaLuong> {
   return { ok: true };
 }
 
+/** Lấy lại công hưởng + ngày đi làm của MỘT dòng từ bảng công tháng (dùng sau khi đổi ngày lễ, thêm đơn nghỉ...). Nếu dòng có "chính thức từ ngày" thì tính lại luôn công thử việc.
+ *  Chỉ chạy khi nhân sự bấm; đồng bộ tự động không ghi đè công đã nhập tay. */
+async function laiCongMotDong(dongId: string, ngayChinhThuc: string | null | undefined): Promise<KetQuaLuong> {
+  const db = createAdminClient();
+  const { data: cu } = await db.from("bang_luong").select("*").eq("id", dongId).maybeSingle();
+  if (!cu) return { loi: "Không tìm thấy dòng lương." };
+  const kt = await kyDangSua(cu.ky_luong_id);
+  if ("loi" in kt) return { loi: kt.loi };
+  const { ky } = kt;
+  if (!ky.nam || !ky.thang) return { loi: "Kỳ lương này không gắn với một tháng cụ thể." };
+  const bang = await layBangCongThang(ky.nam, ky.thang);
+  const nguoi = bang.dong.find((x) => x.nhanVienId === cu.nhan_vien_id);
+  if (!nguoi) return { loi: "Không thấy người này trong bảng công tháng." };
+  const congChuan = Number(cu.cong_chuan);
+  const congHuong = Math.min(nguoi.tong.congHuong, congChuan);
+  const ngayLam = Math.min(nguoi.tong.congLam, congChuan);
+  let congThuViec: number | null = null;
+  if (ngayChinhThuc) {
+    const tu = `${ky.nam}-${String(ky.thang).padStart(2, "0")}-01`;
+    if (ngayChinhThuc > tu) {
+      // Công hưởng của các ngày TRƯỚC ngày chính thức (bước 0,5).
+      const truoc = nguoi.o.reduce((t, o, i) => (`${ky.nam}-${String(ky.thang).padStart(2, "0")}-${String(i + 1).padStart(2, "0")}` < ngayChinhThuc ? t + o.cong : t), 0);
+      congThuViec = Math.min(Math.round(truoc * 2) / 2, congHuong);
+    }
+  }
+  const { p } = await docThamSo();
+  const moi = { ...(cu as unknown as Dong), cong_huong: congHuong, ngay_lam: ngayLam, cong_thu_viec: congThuViec };
+  const { error } = await dbHr().from("bang_luong").update({ cong_huong: congHuong, ngay_lam: ngayLam, cong_thu_viec: congThuViec, ngay_chinh_thuc: congThuViec === null ? null : ngayChinhThuc, ...cotKetQua(tuDong(moi), p) }).eq("id", dongId);
+  if (error) return { loi: "Chưa lưu được. Thử lại sau." };
+  lamMoi();
+  return { ok: true, thongBao: congThuViec === null ? `Đã lấy lại công từ bảng công: ${congHuong} công hưởng, ${ngayLam} ngày đi làm.` : `Đã lấy lại công từ bảng công: ${congHuong} công hưởng = ${congThuViec} công thử việc + ${congHuong - congThuViec} công chính thức.` };
+}
+
+/** Lấy lại công của một dòng lương từ bảng công tháng (giữ nguyên ngày chính thức nếu đã đặt). */
+export async function layLaiCongTuBangCong(fd: FormData): Promise<KetQuaLuong> {
+  if (!(await chiQuanTri())) return KHONG_QUYEN;
+  const id = chuoi(fd, "id", 40);
+  if (!uuid(id)) return { loi: "Thiếu dòng lương." };
+  const { data: cu } = await dbHr().from("bang_luong").select("ngay_chinh_thuc").eq("id", id).maybeSingle();
+  return laiCongMotDong(id, (cu as { ngay_chinh_thuc: string | null } | null)?.ngay_chinh_thuc);
+}
+
+/** Đặt (hoặc xoá) "chính thức từ ngày" cho một dòng lương: công trước ngày đó tính mức thử việc, từ ngày đó tính mức chính thức. Công được lấy từ bảng công tháng. */
+export async function datNgayChinhThuc(fd: FormData): Promise<KetQuaLuong> {
+  if (!(await chiQuanTri())) return KHONG_QUYEN;
+  const id = chuoi(fd, "id", 40);
+  if (!uuid(id)) return { loi: "Thiếu dòng lương." };
+  const ngay = chuoi(fd, "ngay", 10);
+  if (ngay && (!/^\d{4}-\d{2}-\d{2}$/.test(ngay) || Number.isNaN(Date.parse(ngay)))) return { loi: "Chọn ngày chính thức." };
+  return laiCongMotDong(id, ngay || null);
+}
+
 /** Cập nhật cả kỳ rồi tính lại (ép tính lại mọi dòng, dùng sau khi đổi tham số). Xem `dongBoKyTuHoSo`. */
 export async function tinhLaiKy(fd: FormData): Promise<KetQuaLuong> {
   if (!(await chiQuanTri())) return KHONG_QUYEN;

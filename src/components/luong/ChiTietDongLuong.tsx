@@ -7,11 +7,12 @@ import { NHAN_O, NUT_CHINH, NUT_PHU, O_NHAP, O_NHIEU_DONG } from "@/components/u
 import { OTien } from "@/components/ui/OTien";
 import { tinhLuong, type DauVaoLuong, type ThamSo } from "@/lib/luong/tinh-luong";
 import { tienVN } from "@/lib/dinh-dang";
-import { luuDongLuong } from "@/app/(app)/luong/actions";
+import { datNgayChinhThuc, layLaiCongTuBangCong, luuDongLuong } from "@/app/(app)/luong/actions";
+import { NgayChon } from "@/components/ui/NgayChon";
 
 export type DongLuongView = {
   id: string; ho_ten: string; chuc_danh: string; khoi_ten: string;
-  luong_thoa_thuan: number; ty_le_kpi: number; thu_viec: boolean; khau_tru_10?: boolean; cong_chuan: number; cong_huong: number; ngay_lam: number; ty_le_ht_kpi: number;
+  luong_thoa_thuan: number; ty_le_kpi: number; thu_viec: boolean; khau_tru_10?: boolean; cong_thu_viec?: number | string | null; ngay_chinh_thuc?: string | null; cong_chuan: number; cong_huong: number; ngay_lam: number; ty_le_ht_kpi: number;
   phu_cap: number; phu_cap_mien_thue: boolean; an_ca: boolean; dong_bh: boolean; so_nguoi_phu_thuoc: number;
   gio_ot_thuong: number; gio_ot_nghi_tuan: number; gio_ot_le: number; hoa_hong: number; thuong_khac: number; khau_tru_khac: number; ghi_chu: string | null;
   luong_chuc_danh: number; luong_kpi: number; phu_cap_thuc: number; tien_an: number; tien_ot: number; tong_thu_nhap: number;
@@ -30,6 +31,23 @@ export function ChiTietDongLuong({ dong, thamSo, suaDuoc, xong, huy }: { dong: D
   const router = useRouter();
   const [loi, setLoi] = useState<string | undefined>();
   const [dangXuLy, startXuLy] = useTransition();
+  const [ngayCt, setNgayCt] = useState(dong.ngay_chinh_thuc ?? "");
+  const [tin, setTin] = useState<string | undefined>();
+  const chayCong = (f: (fd: FormData) => Promise<{ loi?: string; thongBao?: string }>, ngay?: string) => {
+    const fd = new FormData();
+    fd.set("id", dong.id);
+    if (ngay !== undefined) fd.set("ngay", ngay);
+    startXuLy(async () => {
+      const r = await f(fd);
+      setLoi(r.loi);
+      setTin(r.loi ? undefined : r.thongBao);
+      if (!r.loi) {
+        router.refresh();
+        xong();
+      }
+    });
+  };
+  const tach = dong.cong_thu_viec != null && Number(dong.cong_thu_viec) > 0 && Number(dong.cong_thu_viec) < dong.cong_huong;
   const [v, setV] = useState({
     congHuong: String(dong.cong_huong), ngayLam: String(dong.ngay_lam), tyLeHtKpi: String(dong.ty_le_ht_kpi),
     otThuong: String(dong.gio_ot_thuong), otNghi: String(dong.gio_ot_nghi_tuan), otLe: String(dong.gio_ot_le),
@@ -38,7 +56,7 @@ export function ChiTietDongLuong({ dong, thamSo, suaDuoc, xong, huy }: { dong: D
 
   const kq = useMemo(() => {
     const dauVao: DauVaoLuong = {
-      luongThoaThuan: dong.luong_thoa_thuan, tyLeKpi: dong.ty_le_kpi, thuViec: dong.thu_viec, khauTru10: !!dong.khau_tru_10, congChuan: dong.cong_chuan, congHuong: Math.min(so(v.congHuong), dong.cong_chuan), ngayLam: so(v.ngayLam),
+      luongThoaThuan: dong.luong_thoa_thuan, tyLeKpi: dong.ty_le_kpi, thuViec: dong.thu_viec, khauTru10: !!dong.khau_tru_10, congThuViec: dong.cong_thu_viec == null ? null : Number(dong.cong_thu_viec), congChuan: dong.cong_chuan, congHuong: Math.min(so(v.congHuong), dong.cong_chuan), ngayLam: so(v.ngayLam),
       tyLeHtKpi: Math.min(so(v.tyLeHtKpi), 200), phuCap: dong.phu_cap, phuCapMienThue: dong.phu_cap_mien_thue, anCa: dong.an_ca, dongBh: dong.dong_bh, soNguoiPhuThuoc: dong.so_nguoi_phu_thuoc,
       gioOtThuong: so(v.otThuong), gioOtNghiTuan: so(v.otNghi), gioOtLe: so(v.otLe), hoaHong: v.hoaHong, thuongKhac: v.thuongKhac, khauTruKhac: v.khauTru,
     };
@@ -106,6 +124,24 @@ export function ChiTietDongLuong({ dong, thamSo, suaDuoc, xong, huy }: { dong: D
         <div><label className={NHAN_O}>Thưởng khác</label><OTien giaTriMacDinh={v.thuongKhac} voHieu={!suaDuoc} onDoi={(n) => setV((x) => ({ ...x, thuongKhac: n }))} /></div>
         <div><label className={NHAN_O}>Khấu trừ khác (tạm ứng…)</label><OTien giaTriMacDinh={v.khauTru} voHieu={!suaDuoc} onDoi={(n) => setV((x) => ({ ...x, khauTru: n }))} /></div>
       </div>
+      <div className="rounded-nho border border-vien p-3.5">
+        <div className="nhan-muc pb-1">Tháng đổi từ thử việc sang chính thức</div>
+        <p className="text-[13px] text-muc-3">
+          {tach
+            ? `Đang tách: ${Number(dong.cong_thu_viec)} công tính lương thử việc + ${dong.cong_huong - Number(dong.cong_thu_viec)} công tính lương chính thức. Phần thử việc khấu trừ thuế 10%; phần chính thức tính KPI nền và thuế lũy tiến; tháng đổi chưa đóng bảo hiểm.`
+            : "Nếu người này hết thử việc giữa tháng, chọn ngày bắt đầu chính thức. Công trước ngày đó tính lương thử việc, từ ngày đó tính lương chính thức. Công lấy từ bảng công tháng."}
+        </p>
+        <div className="mt-2.5 flex flex-wrap items-end gap-2">
+          <div className="min-w-[170px]">
+            <label className={NHAN_O}>Chính thức từ ngày</label>
+            <NgayChon ten="ngay_chinh_thuc" giaTri={ngayCt} onDoi={setNgayCt} voHieu={!suaDuoc} tuNam={2024} denNam={2035} />
+          </div>
+          {suaDuoc && <button type="button" className={NUT_PHU} disabled={dangXuLy || !ngayCt} onClick={() => chayCong(datNgayChinhThuc, ngayCt)}>Áp dụng</button>}
+          {suaDuoc && dong.ngay_chinh_thuc && <button type="button" className={NUT_PHU} disabled={dangXuLy} onClick={() => { setNgayCt(""); chayCong(datNgayChinhThuc, ""); }}>Bỏ tách</button>}
+          {suaDuoc && <button type="button" className={NUT_PHU} disabled={dangXuLy} onClick={() => chayCong(layLaiCongTuBangCong)}>Lấy lại công từ bảng công</button>}
+        </div>
+        {tin && <p role="status" className="mt-2 text-[13px] text-nhan-dam">{tin}</p>}
+      </div>
       <div>
         <label className={NHAN_O}>Ghi chú</label>
         <textarea value={v.ghiChu} disabled={!suaDuoc} onChange={(e) => setV({ ...v, ghiChu: e.target.value })} className={`${O_NHIEU_DONG} min-h-[64px]`} />
@@ -113,7 +149,7 @@ export function ChiTietDongLuong({ dong, thamSo, suaDuoc, xong, huy }: { dong: D
 
       <div className="rounded-[10px] border border-vien bg-giay-tram/50 px-5 py-4" aria-live="polite">
         <div className="nhan-muc pb-1">Kết quả (tính lại ngay khi bạn sửa)</div>
-        {dongKq(dong.thu_viec ? "Lương thử việc theo công" : "Lương chức danh theo công", kq.luongChucDanh)}
+        {dongKq(tach ? "Lương theo công (thử việc + chính thức)" : dong.thu_viec ? "Lương thử việc theo công" : "Lương chức danh theo công", kq.luongChucDanh)}
         {dongKq("Lương KPI", kq.luongKpi)}
         {dongKq("Phụ cấp", kq.phuCapThuc)}
         {dongKq("Tiền ăn", kq.tienAn)}

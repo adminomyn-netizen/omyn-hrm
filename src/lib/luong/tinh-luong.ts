@@ -8,6 +8,12 @@ export type DauVaoLuong = {
   luongThoaThuan: number; // gộp: lương chức danh + KPI khoán
   tyLeKpi: number; // % KPI nền trong lương thỏa thuận (Ban điều hành = 0)
   thuViec: boolean;
+  /** Tháng đổi từ thử việc sang chính thức: số công (trong công hưởng) tính theo mức THỬ VIỆC, phần còn lại theo mức chính thức. Bỏ trống/0 = không tách (dùng `thuViec` cho cả tháng). */
+  congThuViec?: number | null;
+  /** Công dùng để tính phụ cấp (mặc định = công hưởng); dùng khi tách thử việc/chính thức. */
+  congTinhPhuCap?: number;
+  /** KPI nền tính theo công hưởng (mặc định: không, KPI không theo công). Dùng cho phần chính thức khi tách. */
+  kpiTheoCong?: boolean;
   /** Khấu trừ thuế 10% thay cho biểu lũy tiến (nhân sự bật riêng từng người, vd thử việc / chưa ký HĐ). Bỏ trống = tắt. */
   khauTru10?: boolean;
   congChuan: number; // ngày
@@ -89,7 +95,37 @@ export function chiTietBacThue(thuNhap: number, p: ThamSo): BacThue[] {
   return ra;
 }
 
+/** Tháng có đổi từ thử việc sang chính thức: tách làm hai phần rồi cộng.
+ *  - Phần thử việc: lương thỏa thuận × tỷ lệ thử việc, không KPI nền, khấu trừ thuế 10% như người thử việc, chưa đóng bảo hiểm.
+ *  - Phần chính thức: lương thỏa thuận đủ, có KPI nền (KPI tính theo công của phần này), thuế lũy tiến có giảm trừ, tháng đổi chưa đóng bảo hiểm (giả định, chờ chị Phượng/chị Linh xác nhận).
+ *  - Phụ cấp, tiền ăn, tăng ca, hoa hồng, thưởng, khấu trừ khác tính một lần ở phần chính thức. */
+function tinhLuongTach(v: DauVaoLuong, p: ThamSo, nuaTv: number, nuaCt: number): KetQuaLuong {
+  const nuaHuong = nuaTv + nuaCt;
+  const tv = tinhMotMuc(
+    { ...v, thuViec: true, congThuViec: null, tyLeKpi: 0, congHuong: nuaTv / 2, ngayLam: 0, anCa: false, phuCap: 0, gioOtThuong: 0, gioOtNghiTuan: 0, gioOtLe: 0, hoaHong: 0, thuongKhac: 0, khauTruKhac: 0, dongBh: false },
+    p,
+  );
+  const ct = tinhMotMuc({ ...v, thuViec: false, congThuViec: null, congHuong: nuaCt / 2, congTinhPhuCap: nuaHuong / 2, kpiTheoCong: true, dongBh: false }, p);
+  const cong = (k: keyof KetQuaLuong) => tv[k] + ct[k];
+  return {
+    luongChucDanh: cong("luongChucDanh"), luongKpi: cong("luongKpi"), phuCapThuc: cong("phuCapThuc"), tienAn: cong("tienAn"), tienOt: cong("tienOt"), tongThuNhap: cong("tongThuNhap"),
+    bhXh: 0, bhYt: 0, bhTn: 0, giamTru: ct.giamTru, thuNhapTinhThue: cong("thuNhapTinhThue"), thueTncn: cong("thueTncn"),
+    thucLinh: cong("thucLinh"), bhCty: 0,
+  };
+}
+
 export function tinhLuong(v: DauVaoLuong, p: ThamSo): KetQuaLuong {
+  if (v.congThuViec && v.congThuViec > 0) {
+    const nuaChuan = Math.max(1, nua(v.congChuan));
+    const nuaHuong = Math.min(Math.max(0, nua(v.congHuong)), nuaChuan);
+    const nuaTv = Math.min(nua(v.congThuViec), nuaHuong);
+    if (nuaTv >= nuaHuong) return tinhMotMuc({ ...v, thuViec: true, congThuViec: null }, p); // cả tháng còn thử việc
+    return tinhLuongTach(v, p, nuaTv, nuaHuong - nuaTv);
+  }
+  return tinhMotMuc(v, p);
+}
+
+function tinhMotMuc(v: DauVaoLuong, p: ThamSo): KetQuaLuong {
   const nuaChuan = Math.max(1, nua(v.congChuan));
   const nuaHuong = Math.min(Math.max(0, nua(v.congHuong)), nuaChuan); // trần 100%
 
@@ -100,8 +136,9 @@ export function tinhLuong(v: DauVaoLuong, p: ThamSo): KetQuaLuong {
 
   // 2) Các khoản thu nhập
   const luongChucDanh = chiaTron(lcd, nuaHuong, nuaChuan);
-  const luongKpi = chiaTron(kpiNen, Math.min(Math.max(0, v.tyLeHtKpi), 120), 100);
-  const phuCapThuc = chiaTron(v.phuCap, nuaHuong, nuaChuan);
+  const luongKpiDay = chiaTron(kpiNen, Math.min(Math.max(0, v.tyLeHtKpi), 120), 100);
+  const luongKpi = v.kpiTheoCong ? chiaTron(luongKpiDay, nuaHuong, nuaChuan) : luongKpiDay;
+  const phuCapThuc = chiaTron(v.phuCap, v.congTinhPhuCap === undefined ? nuaHuong : Math.min(Math.max(0, nua(v.congTinhPhuCap)), nuaChuan), nuaChuan);
   const tienAn = v.anCa ? chiaTron(p.tien_an_ngay, nua(v.ngayLam), 2) : 0;
 
   // Tăng ca: LCD ÷ công chuẩn ÷ 8 × giờ × hệ số. Giờ tính theo nửa giờ để chia nguyên.
