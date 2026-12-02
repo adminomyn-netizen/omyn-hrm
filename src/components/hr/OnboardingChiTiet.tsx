@@ -2,12 +2,13 @@
 
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Plus } from "lucide-react";
-import { capNhatOnb, doiNhiemVu, luuDanhGiaThuViec, themNhiemVu, xoaOnb } from "@/app/(app)/hr/onboarding/actions";
+import { Check, Pencil, Plus } from "lucide-react";
+import { capNhatOnb, doiNhiemVu, luuDanhGiaThuViec, suaNhiemVu, themNhiemVu, xoaNhiemVu, xoaOnb } from "@/app/(app)/hr/onboarding/actions";
 import { Chon } from "@/components/ui/Chon";
 import { Gat } from "@/components/ui/Gat";
+import { NgayChon } from "@/components/ui/NgayChon";
 import { NhanTrangThai } from "@/components/ui/NhanTrangThai";
-import { NHAN_O, NUT_CHINH, NUT_CHU_NGUY, O_NHAP, O_NHIEU_DONG } from "@/components/ui/dinh-dang";
+import { NHAN_O, NUT_CHINH, NUT_CHU_NGUY, NUT_PHU, O_NHAP, O_NHIEU_DONG } from "@/components/ui/dinh-dang";
 import { GIAI_DOAN, TINH_TRANG_ONB, TT_HO_SO } from "@/lib/onboarding";
 
 type Tra = { id: string; ten: string };
@@ -22,6 +23,7 @@ export function OnboardingChiTiet({ onb, nhiemVu, danhGia, nv }: { onb: Onb; nhi
   const router = useRouter();
   const [loi, setLoi] = useState<string>();
   const [dang, bat] = useTransition();
+  const [suaId, setSuaId] = useState<string | null>(null);
   const lamViec = (f: () => Promise<{ loi?: string }>) => bat(async () => { const k = await f(); setLoi(k.loi); router.refresh(); });
   const tong = nhiemVu.length; const xong = nhiemVu.filter((n) => n.xong).length; const pct = tong ? Math.round((xong / tong) * 100) : 0;
   const hnIso = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Ho_Chi_Minh" });
@@ -57,12 +59,19 @@ export function OnboardingChiTiet({ onb, nhiemVu, danhGia, nv }: { onb: Onb; nhi
                     const tre = !n.xong && n.han !== null && n.han < hnIso;
                     return (
                       <li key={n.id}>
-                        <button type="button" disabled={dang} onClick={() => lamViec(() => doiNhiemVu(onb.id, n.id, !n.xong))} aria-pressed={n.xong}
-                          className="flex w-full items-start gap-3 rounded-nho px-2 py-2 text-left transition-colors hover:bg-giay-tram disabled:opacity-70">
-                          <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${n.xong ? "border-transparent nut-vang" : "border-vien-dam bg-giay-sang"}`}>{n.xong && <Check strokeWidth={2.4} className="h-3.5 w-3.5" />}</span>
-                          <span className="min-w-0 flex-1"><span className={`block text-[14px] ${n.xong ? "text-muc-3 line-through" : "text-muc"}`}>{n.noiDung}</span>
-                            {n.han && <span className={`text-[12px] ${tre ? "font-medium text-loi" : "text-muc-3"}`}>Hạn {NGAY(n.han)}{tre ? " · quá hạn" : ""}</span>}</span>
-                        </button>
+                        {suaId === n.id ? (
+                          <SuaViec nv={n} onbId={onb.id} dong={() => setSuaId(null)} lamViec={lamViec} dang={dang} />
+                        ) : (
+                          <div className="flex items-start gap-1">
+                          <button type="button" disabled={dang} onClick={() => lamViec(() => doiNhiemVu(onb.id, n.id, !n.xong))} aria-pressed={n.xong}
+                            className="flex min-w-0 flex-1 items-start gap-3 rounded-nho px-2 py-2 text-left transition-colors hover:bg-giay-tram disabled:opacity-70">
+                            <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${n.xong ? "border-transparent nut-vang" : "border-vien-dam bg-giay-sang"}`}>{n.xong && <Check strokeWidth={2.4} className="h-3.5 w-3.5" />}</span>
+                            <span className="min-w-0 flex-1"><span className={`block text-[14px] ${n.xong ? "text-muc-3 line-through" : "text-muc"}`}>{n.noiDung}</span>
+                              {n.han && <span className={`text-[12px] ${tre ? "font-medium text-loi" : "text-muc-3"}`}>Hạn {NGAY(n.han)}{tre ? " · quá hạn" : ""}</span>}</span>
+                          </button>
+                            <button type="button" onClick={() => setSuaId(n.id)} aria-label={`Sửa việc: ${n.noiDung}`} className="mt-1.5 shrink-0 rounded-nho p-1.5 text-muc-3 hover:bg-giay-tram hover:text-muc"><Pencil strokeWidth={1.7} className="h-4 w-4" /></button>
+                          </div>
+                        )}
                       </li>
                     );
                   })}
@@ -95,6 +104,26 @@ export function OnboardingChiTiet({ onb, nhiemVu, danhGia, nv }: { onb: Onb; nhi
         <FormTrangThai onb={onb} nv={nv} lamViec={lamViec} dang={dang} />
         <div className="mt-6 border-t border-vien pt-4"><button type="button" disabled={dang} onClick={() => window.confirm("Xoá hẳn người này khỏi onboarding (kèm lộ trình, đánh giá)?") && bat(async () => { const k = await xoaOnb(onb.id); if (k.loi) setLoi(k.loi); else router.push("/hr/onboarding"); })} className={NUT_CHU_NGUY}>Xoá khỏi onboarding</button></div>
       </section>
+    </div>
+  );
+}
+
+function SuaViec({ nv, onbId, dong, lamViec, dang }: { nv: NhiemVu; onbId: string; dong: () => void; lamViec: (f: () => Promise<{ loi?: string }>) => void; dang: boolean }) {
+  const [noiDung, setNoiDung] = useState(nv.noiDung);
+  const [gd, setGd] = useState(nv.giaiDoan);
+  const [han, setHan] = useState(nv.han ?? "");
+  return (
+    <div className="space-y-3 rounded-nho border border-vien bg-giay-sang p-3">
+      <div><label className={NHAN_O} htmlFor={`sv-nd-${nv.id}`}>Việc cần làm</label><input id={`sv-nd-${nv.id}`} value={noiDung} maxLength={300} onChange={(e) => setNoiDung(e.target.value)} className={O_NHAP} /></div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div><label className={NHAN_O}>Giai đoạn</label><Chon ariaLabel="Giai đoạn" giaTri={gd} onDoi={setGd} luaChon={GIAI_DOAN.map((g) => ({ gia_tri: g, nhan: g }))} /></div>
+        <div><label className={NHAN_O} htmlFor={`sv-han-${nv.id}`}>Hạn (để trống nếu không có)</label><NgayChon id={`sv-han-${nv.id}`} ariaLabel="Hạn" giaTri={han} onDoi={setHan} /></div>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <button type="button" disabled={dang} className={NUT_CHU_NGUY} onClick={() => { if (window.confirm("Xoá việc này khỏi lộ trình của người này?")) lamViec(async () => { const k = await xoaNhiemVu(onbId, nv.id); if (!k.loi) dong(); return k; }); }}>Xoá việc</button>
+        <div className="flex gap-2"><button type="button" className={NUT_PHU} onClick={dong}>Đóng</button>
+          <button type="button" disabled={dang || !noiDung.trim()} className={NUT_CHINH} onClick={() => { const fd = new FormData(); fd.set("onb_id", onbId); fd.set("id", nv.id); fd.set("giai_doan", gd); fd.set("noi_dung", noiDung); fd.set("han", han); lamViec(async () => { const k = await suaNhiemVu(fd); if (!k.loi) dong(); return k; }); }}>{dang ? "Đang lưu" : "Lưu"}</button></div>
+      </div>
     </div>
   );
 }

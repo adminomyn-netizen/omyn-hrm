@@ -1018,6 +1018,15 @@ const menuGoc: MucMenu[] = [
     moTa: "Lộ trình 4 giai đoạn, hồ sơ, đánh giá mentor 30/60 ngày, quyết định lên chính thức.",
   },
   {
+    ten: "Lộ trình thử việc mẫu",
+    duong_dan: "/hr/lo-trinh-thu-viec-mau",
+    nhom: "Nhân sự",
+    phan: 2,
+    icon: UserPlus,
+    chiVaiTro: CHI_QUAN_LY,
+    moTa: "Sửa danh sách việc mẫu 4 giai đoạn của lộ trình thử việc.",
+  },
+  {
     ten: "Hợp đồng lao động",
     duong_dan: "/hr/hop-dong-lao-dong",
     nhom: "Nhân sự",

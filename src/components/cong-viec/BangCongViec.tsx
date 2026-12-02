@@ -41,6 +41,14 @@ export function BangCongViec({ dong, nguoi, toiId, homNay, quanLy, baoCao, phaiB
   const trongPhamVi = dong.filter((d) => phamVi === "nhom" || d.v.nguoiLamId === toiId);
   const dem = demTheoTinhTrang(trongPhamVi.map(tt));
   const danhSach = xepViec(trongPhamVi.map((d) => ({ v: d.v, tt: tt(d), d }))).filter((x) => (loc === "viec" ? x.tt !== "xong" && x.tt !== "huy" : x.tt === loc));
+  // Chế độ nhóm: gom việc theo từng người (mình lên đầu, còn lại theo tên), mỗi người một khối có tiêu đề. Chỉ mình tôi thì không cần tiêu đề.
+  const nhom = useMemo(() => {
+    if (phamVi !== "nhom") return [{ id: "toi", ten: null as string | null, viec: danhSach }];
+    const theo = new Map<string, typeof danhSach>();
+    for (const x of danhSach) theo.set(x.d.v.nguoiLamId, [...(theo.get(x.d.v.nguoiLamId) ?? []), x]);
+    return [...theo].map(([id, viec]) => ({ id, ten: nhanNguoi.get(id) ?? "Chưa rõ người làm" as string | null, viec }))
+      .sort((a, b) => (a.id === toiId ? -1 : b.id === toiId ? 1 : (a.ten ?? "").localeCompare(b.ten ?? "", "vi")));
+  }, [danhSach, phamVi, nhanNguoi, toiId]);
   const chay = (f: () => Promise<{ loi?: string }>) => bat(async () => { setTb(""); const r = await f(); setLoi(r.loi ?? ""); });
   const nhanh = useRef<HTMLInputElement>(null);
   const themNhanh = () => {
@@ -75,47 +83,58 @@ export function BangCongViec({ dong, nguoi, toiId, homNay, quanLy, baoCao, phaiB
       {danhSach.length === 0 ? (
         <p className="rounded-nho border border-vien bg-giay-sang p-6 text-center text-[14px] text-muc-3">{loc === "viec" ? "Không còn việc nào cần làm. Gõ vào ô phía trên để thêm việc mới." : "Chưa có việc nào ở mục này."}</p>
       ) : (
-        <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-          {danhSach.map(({ d, tt: t }) => {
-            const da = d.v.lapLai === "Hằng ngày" ? d.daLamHomNay : d.v.daLam;
-            const pt = phanTramTienDo(da, d.v.mucTieu);
-            const dongXong = t === "xong" || t === "huy";
-            return (
-              <li key={d.v.id} className={`the-noi rounded-nho border border-vien bg-giay-sang p-4 ${dongXong ? "opacity-70" : ""}`}>
-                <div className="flex items-start gap-3">
-                  <button type="button" onClick={() => chay(() => (d.v.lapLai === "Hằng ngày" ? datTienDoHomNay(d.v.id, t === "xong" ? 0 : d.v.mucTieu) : doiTrangThaiCongViec(d.v.id, t === "xong" ? "Chưa làm" : "Hoàn thành")))} disabled={dang} aria-label={t === "xong" ? "Mở lại việc" : "Đánh dấu đã xong"} title={t !== "xong" && phaiBaoCao && !d.coMinhChung ? "Cần thêm minh chứng (link hoặc ghi chú) trước khi hoàn thành" : undefined}
-                    className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-nho border ${t === "xong" ? "border-transparent nut-vang" : "border-vien-dam hover:bg-giay-tram"}`}>
-                    {t === "xong" ? <Check strokeWidth={2.2} className="h-4 w-4" /> : null}
-                  </button>
-                  <button type="button" onClick={() => setSua(d)} className="min-w-0 flex-1 text-left">
-                    <span className={`block text-[15px] font-semibold leading-snug text-muc ${t === "xong" || t === "huy" ? "line-through decoration-muc-3" : ""}`}>{d.v.tieuDe}</span>
-                    <span className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] text-muc-3">
-                      <NhanTrangThai kieu={MAU[t]}>{NHAN[t]}</NhanTrangThai>
-                      {d.v.lapLai === "Hằng ngày" && <span>Lặp hằng ngày</span>}
-                      {d.v.han && d.v.lapLai === "Không" && <span className="inline-flex items-center gap-1"><CalendarClock strokeWidth={1.7} className="h-3.5 w-3.5" aria-hidden />{NGAY(d.v.han)}</span>}
-                      {d.v.uuTien === "Cao" && <span className="font-medium text-canh-bao">Ưu tiên cao</span>}
-                      {phamVi === "nhom" && <span>{nhanNguoi.get(d.v.nguoiLamId) ?? ""}</span>}
-                    </span>
-                  </button>
-                </div>
-                {!dongXong || d.link || d.ghiChuNgay ? <MinhChungViec key={`${d.v.id}-${d.link ?? ""}-${d.ghiChuNgay ?? ""}`} id={d.v.id} link={d.link} ghiChu={d.ghiChuNgay} /> : null}
-                {d.v.mucTieu > 1 || d.v.lapLai === "Hằng ngày" ? (
-                  <div className="mt-3 flex items-center gap-3">
-                    <div className="h-2 flex-1 overflow-hidden rounded-tag bg-giay-tram" role="progressbar" aria-valuenow={pt} aria-valuemin={0} aria-valuemax={100} aria-label="Tiến độ"><div className="h-full bg-nhan" style={{ width: `${pt}%` }} /></div>
-                    <span className="w-24 shrink-0 text-right text-[13px] font-medium text-muc-2">{da.toLocaleString("vi-VN")}/{d.v.mucTieu.toLocaleString("vi-VN")}{d.v.donVi ? ` ${d.v.donVi}` : ""}</span>
-                    {!dongXong && (
-                      <span className="flex shrink-0 gap-1.5">
-                        <button type="button" onClick={() => chay(() => ghiNhanCongViec(d.v.id, -1))} disabled={dang || da === 0} aria-label="Bớt một" className={`${NUT_PHU} !h-8 !px-2`}><Minus strokeWidth={1.8} className="h-4 w-4" /></button>
-                        <button type="button" onClick={() => chay(() => ghiNhanCongViec(d.v.id, 1))} disabled={dang} aria-label="Thêm một" className={`${NUT_CHINH} !h-8 !px-3`}><Plus strokeWidth={2} className="h-4 w-4" /></button>
-                      </span>
-                    )}
-                    {t === "xong" && d.v.lapLai === "Hằng ngày" && <button type="button" onClick={() => chay(() => ghiNhanCongViec(d.v.id, -1))} disabled={dang} aria-label="Chỉnh lại" className={`${NUT_PHU} !h-8 !px-2`}><Undo2 strokeWidth={1.8} className="h-4 w-4" /></button>}
-                  </div>
-                ) : null}
-              </li>
-            );
-          })}
-        </ul>
+        <div className="space-y-6">
+          {nhom.map((g) => (
+            <section key={g.id} aria-label={g.ten ?? undefined}>
+              {g.ten !== null && (
+                <h2 className="mb-2.5 flex items-baseline gap-2 border-b border-vien pb-1.5 text-[15px] font-semibold text-muc">
+                  {g.ten}{g.id === toiId ? <span className="text-[12px] font-normal text-muc-3">(của tôi)</span> : null}
+                  <span className="text-[12px] font-normal text-muc-3">{g.viec.length} việc</span>
+                </h2>
+              )}
+              <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                {g.viec.map(({ d, tt: t }) => {
+                const da = d.v.lapLai === "Hằng ngày" ? d.daLamHomNay : d.v.daLam;
+                const pt = phanTramTienDo(da, d.v.mucTieu);
+                const dongXong = t === "xong" || t === "huy";
+                return (
+                  <li key={d.v.id} className={`the-noi rounded-nho border border-vien bg-giay-sang p-4 ${dongXong ? "opacity-70" : ""}`}>
+                    <div className="flex items-start gap-3">
+                      <button type="button" onClick={() => chay(() => (d.v.lapLai === "Hằng ngày" ? datTienDoHomNay(d.v.id, t === "xong" ? 0 : d.v.mucTieu) : doiTrangThaiCongViec(d.v.id, t === "xong" ? "Chưa làm" : "Hoàn thành")))} disabled={dang} aria-label={t === "xong" ? "Mở lại việc" : "Đánh dấu đã xong"} title={t !== "xong" && phaiBaoCao && !d.coMinhChung ? "Cần thêm minh chứng (link hoặc ghi chú) trước khi hoàn thành" : undefined}
+                        className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-nho border ${t === "xong" ? "border-transparent nut-vang" : "border-vien-dam hover:bg-giay-tram"}`}>
+                        {t === "xong" ? <Check strokeWidth={2.2} className="h-4 w-4" /> : null}
+                      </button>
+                      <button type="button" onClick={() => setSua(d)} className="min-w-0 flex-1 text-left">
+                        <span className={`block text-[15px] font-semibold leading-snug text-muc ${t === "xong" || t === "huy" ? "line-through decoration-muc-3" : ""}`}>{d.v.tieuDe}</span>
+                        <span className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] text-muc-3">
+                          <NhanTrangThai kieu={MAU[t]}>{NHAN[t]}</NhanTrangThai>
+                          {d.v.lapLai === "Hằng ngày" && <span>Lặp hằng ngày</span>}
+                          {d.v.han && d.v.lapLai === "Không" && <span className="inline-flex items-center gap-1"><CalendarClock strokeWidth={1.7} className="h-3.5 w-3.5" aria-hidden />{NGAY(d.v.han)}</span>}
+                          {d.v.uuTien === "Cao" && <span className="font-medium text-canh-bao">Ưu tiên cao</span>}
+                                                  </span>
+                      </button>
+                    </div>
+                    {!dongXong || d.link || d.ghiChuNgay ? <MinhChungViec key={`${d.v.id}-${d.link ?? ""}-${d.ghiChuNgay ?? ""}`} id={d.v.id} link={d.link} ghiChu={d.ghiChuNgay} /> : null}
+                    {d.v.mucTieu > 1 || d.v.lapLai === "Hằng ngày" ? (
+                      <div className="mt-3 flex items-center gap-3">
+                        <div className="h-2 flex-1 overflow-hidden rounded-tag bg-giay-tram" role="progressbar" aria-valuenow={pt} aria-valuemin={0} aria-valuemax={100} aria-label="Tiến độ"><div className="h-full bg-nhan" style={{ width: `${pt}%` }} /></div>
+                        <span className="w-24 shrink-0 text-right text-[13px] font-medium text-muc-2">{da.toLocaleString("vi-VN")}/{d.v.mucTieu.toLocaleString("vi-VN")}{d.v.donVi ? ` ${d.v.donVi}` : ""}</span>
+                        {!dongXong && (
+                          <span className="flex shrink-0 gap-1.5">
+                            <button type="button" onClick={() => chay(() => ghiNhanCongViec(d.v.id, -1))} disabled={dang || da === 0} aria-label="Bớt một" className={`${NUT_PHU} !h-8 !px-2`}><Minus strokeWidth={1.8} className="h-4 w-4" /></button>
+                            <button type="button" onClick={() => chay(() => ghiNhanCongViec(d.v.id, 1))} disabled={dang} aria-label="Thêm một" className={`${NUT_CHINH} !h-8 !px-3`}><Plus strokeWidth={2} className="h-4 w-4" /></button>
+                          </span>
+                        )}
+                        {t === "xong" && d.v.lapLai === "Hằng ngày" && <button type="button" onClick={() => chay(() => ghiNhanCongViec(d.v.id, -1))} disabled={dang} aria-label="Chỉnh lại" className={`${NUT_PHU} !h-8 !px-2`}><Undo2 strokeWidth={1.8} className="h-4 w-4" /></button>}
+                      </div>
+                    ) : null}
+                  </li>
+                );
+                })}
+              </ul>
+            </section>
+          ))}
+        </div>
       )}
 
       <Hop mo={sua !== null} dong={() => setSua(null)} tieuDe={sua === "moi" ? "Thêm việc" : "Sửa việc"} rong="rong">

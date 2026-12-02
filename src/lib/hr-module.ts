@@ -815,6 +815,17 @@ export const HR_MUC: readonly MucHr[] = [
     ],
   },
   {
+    ma: "lo-trinh-thu-viec-mau", ten: "Lộ trình thử việc mẫu", nhom: "Tuyển dụng", bang: "onb_nhiem_vu_mau", tieuDe: "noi_dung",
+    moTa: "Danh sách việc mẫu của lộ trình thử việc (4 giai đoạn). Người mới thêm SAU KHI sửa sẽ nhận danh sách này. Người đã có sẵn thì sửa ngay trên trang của người đó (bấm biểu tượng bút ở từng việc). Muốn bỏ một việc khỏi bản mẫu: tắt Đang dùng. Số thứ tự nhỏ đứng trước trong cùng giai đoạn.",
+    sapXep: { cot: "thu_tu" }, trong: "Chưa có việc mẫu nào, người mới sẽ nhận bản mặc định.",
+    cot: [
+      { k: "giai_doan", nhan: "Giai đoạn", kieu: "chon", luaChon: ["Trước ngày 1", "Tuần 1", "Ngày 30", "Ngày 60"], mac: "Tuần 1", batBuoc: true, the: true },
+      { k: "noi_dung", nhan: "Việc cần làm", kieu: "chu", batBuoc: true },
+      { k: "thu_tu", nhan: "Số thứ tự", kieu: "so", mac: 100, khoang: [0, 10000], the: true },
+      { k: "hoat_dong", nhan: "Đang dùng", kieu: "co", mac: true, the: true },
+    ],
+  },
+  {
     ma: "ghep-trang-thai-san", ten: "Ghép trạng thái sàn", nhom: "Kinh doanh", bang: "kd_trang_thai_san_map", tieuDe: "ma_san",
     moTa: "Mỗi đơn sàn có 2 lớp trạng thái: mã GỐC của sàn (vd COMPLETED, READY_TO_SHIP) và trạng thái NỘI BỘ của Omyn (Đang xử lý, Đã giao, Hoàn trả, Huỷ). Bảng này nói mã gốc nào ứng với trạng thái nội bộ nào khi nhập đơn từ file. Các dòng có sẵn là gợi ý theo mã công khai của Shopee và TikTok Shop, sửa được. Mã chưa có dòng ghép thì khi nhập em suy theo chữ và báo để chị thêm. Chỉ áp cho đơn nhập MỚI, đơn đã có không đổi.",
     sapXep: { cot: "tao_luc" }, trong: "Chưa có dòng ghép nào.",

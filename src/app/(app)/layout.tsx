@@ -6,7 +6,6 @@ import { DauTrang } from "@/components/layout/DauTrang";
 import { ThanhTabDuoi } from "@/components/layout/ThanhTabDuoi";
 import { duongDanDuocMo } from "@/lib/quyen-nghiep-vu";
 import { ThanhTabCum } from "@/components/layout/ThanhTabCum";
-import { ChatNoi } from "@/components/chat/ChatNoi";
 
 /** Khung dùng chung cho mọi trang nội bộ. Layout KHÔNG dựng lại khi bấm đổi trang: menu và đầu trang đứng yên,
  * chỉ phần nội dung bên dưới đổi (kèm khung chờ loading.tsx hiện ngay lập tức). */
@@ -27,7 +26,6 @@ export default async function KhungUngDung({ children }: { children: React.React
             {children}
           </main>
           <ThanhTabDuoi vaiTro={nguoiDung.vaiTro} />
-          <ChatNoi choPhepSua={nguoiDung.vaiTro === "ky_thuat"} hoTen={nguoiDung.hoTen} />
         </div>
       </div>
     </div>

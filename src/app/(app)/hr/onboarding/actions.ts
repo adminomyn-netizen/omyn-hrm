@@ -3,12 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { layNguoiDungHienTai } from "@/lib/auth";
 import { dbHr } from "@/lib/hr-db";
+import { ghiLichSuNhanSu } from "@/lib/nhan-su-lich-su";
 import {
   GIAI_DOAN,
   NHIEM_VU_MAU,
   TINH_TRANG_ONB,
   TT_HO_SO,
   hanGiaiDoan,
+  type GiaiDoan,
 } from "@/lib/onboarding";
 
 type KQ = { loi?: string; ok?: boolean; id?: string };
@@ -58,7 +60,21 @@ export async function themNguoiMoi(fd: FormData): Promise<KQ> {
     .select("id")
     .single();
   if (error || !data) return { loi: "Chưa tạo được. Thử lại sau." };
-  const nv = NHIEM_VU_MAU.map((n, i) => ({
+  // Việc mẫu lấy ở màn "Lộ trình thử việc mẫu" (Nhân sự sửa được); bảng trống hoặc lỗi đọc thì dùng bản mặc định trong mã.
+  const { data: mauDb } = await db
+    .from("onb_nhiem_vu_mau")
+    .select("giai_doan, noi_dung, thu_tu")
+    .eq("hoat_dong", true);
+  const mau: { giaiDoan: GiaiDoan; noiDung: string }[] = mauDb?.length
+    ? [...mauDb]
+        .sort(
+          (a, b) =>
+            GIAI_DOAN.indexOf(a.giai_doan as GiaiDoan) - GIAI_DOAN.indexOf(b.giai_doan as GiaiDoan) ||
+            (a.thu_tu as number) - (b.thu_tu as number),
+        )
+        .map((m) => ({ giaiDoan: m.giai_doan as GiaiDoan, noiDung: m.noi_dung as string }))
+    : NHIEM_VU_MAU;
+  const nv = mau.map((n, i) => ({
     onb_id: data.id,
     giai_doan: n.giaiDoan,
     noi_dung: n.noiDung,
@@ -106,6 +122,43 @@ export async function themNhiemVu(fd: FormData): Promise<KQ> {
       thu_tu: 1000 + (Date.now() % 100000),
     });
   if (error) return { loi: "Chưa thêm được." };
+  lamMoi(onbId);
+  return { ok: true };
+}
+
+/** Sửa nội dung, giai đoạn, hạn của một việc trong lộ trình của một người. Ghi lịch sử. */
+export async function suaNhiemVu(fd: FormData): Promise<KQ> {
+  const nd = await quanTri();
+  if (!nd) return KHONG_QUYEN;
+  const onbId = chuoi(fd, "onb_id", 40);
+  const id = chuoi(fd, "id", 40);
+  const gd = chuoi(fd, "giai_doan");
+  const noiDung = chuoi(fd, "noi_dung", 300);
+  const han = chuoi(fd, "han");
+  if (!uuid(onbId) || !uuid(id) || !(GIAI_DOAN as readonly string[]).includes(gd)) return { loi: "Dữ liệu chưa hợp lệ." };
+  if (!noiDung) return { loi: "Nhập nội dung việc cần làm." };
+  if (han && !ngay(han)) return { loi: "Hạn chưa đúng ngày." };
+  const db = dbHr();
+  const { data: truoc } = await db.from("onb_nhiem_vu").select("giai_doan, noi_dung, han").eq("id", id).eq("onb_id", onbId).maybeSingle();
+  if (!truoc) return { loi: "Không tìm thấy việc này." };
+  const sau = { giai_doan: gd, noi_dung: noiDung, han: han || null };
+  const { error } = await db.from("onb_nhiem_vu").update(sau).eq("id", id).eq("onb_id", onbId);
+  if (error) return { loi: "Chưa lưu được." };
+  await ghiLichSuNhanSu({ nhanVienId: null, doiTuong: "Lộ trình thử việc", doiTuongId: id, hanhDong: "Sửa", moTa: `Sửa việc “${noiDung}”`, truoc, sau, nguoi: { id: nd.id, hoTen: nd.hoTen } });
+  lamMoi(onbId);
+  return { ok: true };
+}
+
+/** Xoá một việc khỏi lộ trình của một người (không ảnh hưởng người khác hay bảng mẫu). Ghi lịch sử. */
+export async function xoaNhiemVu(onbId: string, id: string): Promise<KQ> {
+  const nd = await quanTri();
+  if (!nd || !uuid(onbId) || !uuid(id)) return KHONG_QUYEN;
+  const db = dbHr();
+  const { data: truoc } = await db.from("onb_nhiem_vu").select("giai_doan, noi_dung, han, xong").eq("id", id).eq("onb_id", onbId).maybeSingle();
+  if (!truoc) return { loi: "Không tìm thấy việc này." };
+  const { error } = await db.from("onb_nhiem_vu").delete().eq("id", id).eq("onb_id", onbId);
+  if (error) return { loi: "Chưa xoá được." };
+  await ghiLichSuNhanSu({ nhanVienId: null, doiTuong: "Lộ trình thử việc", doiTuongId: id, hanhDong: "Xoá", moTa: `Xoá việc “${truoc.noi_dung as string}”`, truoc, sau: null, nguoi: { id: nd.id, hoTen: nd.hoTen } });
   lamMoi(onbId);
   return { ok: true };
 }
