@@ -28,7 +28,7 @@ export function NutChamCong({ gioVao, gioRa, trangThai, banKinhM, khoaViTri }: {
       }
       setTam((t) => ({ ...t, [loai]: bayGio() }));
       // Lấy GPS không được vẫn gửi (null): máy chủ quyết định có cần vị trí hay không; nếu cần sẽ trả lỗi, ta ưu tiên nêu đúng lý do GPS.
-      const kq = await (loai === "vao" ? chamCongVao : chamCongRa)("toaDo" in gps ? gps.toaDo : null);
+      const kq = await (loai === "vao" ? chamCongVao : chamCongRa)("toaDo" in gps ? gps.toaDo : null, "loi" in gps ? gps.loi : undefined);
       if (kq?.loi) {
         setTam((t) => ({ ...t, [loai]: undefined }));
         setLoi({ chu: "loi" in gps && !kq.ngoaiVung ? gps.loi : kq.loi, ngoaiVung: !!kq.ngoaiVung });

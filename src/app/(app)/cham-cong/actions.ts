@@ -1,10 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { coVaiTro, layNguoiDungHienTai } from "@/lib/auth";
 import { layHoSoChamCong, ngayHomNayHCM, gioHienTaiHCM, layViTriChamCong } from "@/lib/data";
-import { BAN_KINH_CHAM_CONG_M, kiemViTri, khoangCachMet, toaDoHopLe } from "@/lib/dinh-vi";
+import { BAN_KINH_CHAM_CONG_M, kiemViTri, khoangCachMet, toaDoHopLe, type KetQuaViTri } from "@/lib/dinh-vi";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { dbHr } from "@/lib/hr-db";
 import { GIO_COI_LA_DI_MUON } from "@/lib/don-tu";
 
 
@@ -20,13 +22,45 @@ async function nhanVienIdCuaToi(): Promise<{ id: string } | { loi: string }> {
   return { id: hs.nhanVienId };
 }
 
+/** Loại thiết bị rút gọn từ User-Agent (để biết có phải trình duyệt trong Zalo/Facebook, hay máy tính). Không lưu toàn bộ chuỗi. */
+function loaiThietBi(ua: string): string {
+  const dt = /iPhone|iPad|Android/i.test(ua) ? "dien thoai" : "may tinh";
+  const trong = /Zalo/i.test(ua) ? "trong Zalo" : /FBAN|FBAV|FB_IAB/i.test(ua) ? "trong Facebook" : /Lark|Feishu/i.test(ua) ? "trong Lark" : "";
+  return `${dt}${trong ? ` ${trong}` : ""}`.slice(0, 60);
+}
+
+/** Ghi lại lần chấm công bị từ chối để còn truy ra nguyên nhân. Ghi lỗi thì bỏ qua, không làm hỏng việc chấm công. KHÔNG lưu toạ độ. */
+async function ghiLanLoi(nhanVienId: string, loai: "vao" | "ra", vt: Extract<KetQuaViTri, { ok: false }>, toaDo: unknown, loiGps: unknown, banKinhM: number) {
+  try {
+    const ua = (await headers()).get("user-agent") ?? "";
+    const co = toaDoHopLe(toaDo);
+    await dbHr().from("cham_cong_lan_loi").insert({
+      nhan_vien_id: nhanVienId,
+      loai,
+      ly_do: vt.loi.slice(0, 300),
+      khoang_cach_m: vt.khoangCachM ?? null,
+      do_chinh_xac_m: co && toaDo.doChinhXac !== null ? Math.round(toaDo.doChinhXac) : null,
+      ban_kinh_m: banKinhM,
+      co_toa_do: co,
+      loi_gps: typeof loiGps === "string" && loiGps ? loiGps.slice(0, 200) : null,
+      thiet_bi: loaiThietBi(ua),
+    });
+  } catch {
+    /* ghi nhật ký thất bại thì thôi */
+  }
+}
+
 /** Vị trí gửi từ trình duyệt (GPS của điện thoại/máy tính). Quá bán kính quanh văn phòng thì không cho chấm. */
-export async function chamCongVao(toaDo: unknown) {
+export async function chamCongVao(toaDo: unknown, loiGps?: string) {
   const ket = await nhanVienIdCuaToi();
   if ("loi" in ket) return { loi: ket.loi };
   const nhanVienId = ket.id;
-  const vt = kiemViTri(await layViTriChamCong(), toaDo);
-  if (!vt.ok) return { loi: vt.loi, ngoaiVung: !!vt.ngoaiVung };
+  const cau = await layViTriChamCong();
+  const vt = kiemViTri(cau, toaDo);
+  if (!vt.ok) {
+    await ghiLanLoi(nhanVienId, "vao", vt, toaDo, loiGps, cau.banKinhM);
+    return { loi: vt.loi, ngoaiVung: !!vt.ngoaiVung };
+  }
 
   const gio = gioHienTaiHCM();
   const supabase = createAdminClient();
@@ -46,12 +80,16 @@ export async function chamCongVao(toaDo: unknown) {
   return {};
 }
 
-export async function chamCongRa(toaDo: unknown) {
+export async function chamCongRa(toaDo: unknown, loiGps?: string) {
   const ket = await nhanVienIdCuaToi();
   if ("loi" in ket) return { loi: ket.loi };
   const nhanVienId = ket.id;
-  const vt = kiemViTri(await layViTriChamCong(), toaDo);
-  if (!vt.ok) return { loi: vt.loi, ngoaiVung: !!vt.ngoaiVung };
+  const cau = await layViTriChamCong();
+  const vt = kiemViTri(cau, toaDo);
+  if (!vt.ok) {
+    await ghiLanLoi(nhanVienId, "ra", vt, toaDo, loiGps, cau.banKinhM);
+    return { loi: vt.loi, ngoaiVung: !!vt.ngoaiVung };
+  }
 
   const supabase = createAdminClient();
   const homNay = ngayHomNayHCM();
