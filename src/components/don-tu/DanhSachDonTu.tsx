@@ -9,6 +9,7 @@ import { NUT_CHINH, NUT_CHU, NUT_CHU_NGUY } from "@/components/ui/dinh-dang";
 import { duyetDonTu } from "@/app/(app)/don-tu/actions";
 import { FormDonTu } from "./FormDonTu";
 import { ngayVN } from "@/lib/dinh-dang";
+import type { QuyPhep } from "@/lib/quy-phep";
 
 export type DongDon = { id: string; loai: string; tu_ngay: string; den_ngay: string; gio_tu?: string | null; gio_den?: string | null; gio_vao_dung?: string | null; gio_ra_dung?: string | null; ly_do: string | null; trang_thai: string; nhan_vien_ho_ten?: string };
 const gio5 = (g?: string | null) => (g ? g.slice(0, 5) : "");
@@ -18,7 +19,8 @@ const chiTietGio = (d: DongDon) =>
 const kieu = (t: string) => (t === "Đã duyệt" ? "tot" : t === "Từ chối" ? "loi" : "cho");
 
 /** Danh sách đơn. Duyệt/từ chối đổi trạng thái NGAY trên màn hình rồi mới gửi lên máy chủ; lỗi thì tự hoàn lại. */
-export type ThongTinNop = { loaiChoPhep: string[]; phepNam: { daDung: number; moiNam: number; nam: number }; nhanVienChon?: { gia_tri: string; nhan: string }[]; macDinhNopCho?: string; tenNguoiNop?: string };
+export type PhepNamNop = QuyPhep & { thuViec: boolean };
+export type ThongTinNop = { loaiChoPhep: string[]; phepNam: PhepNamNop | null; nhanVienChon?: { gia_tri: string; nhan: string }[]; macDinhNopCho?: string; tenNguoiNop?: string };
 
 export function DanhSachDonTu({ che, don, nopDon: thongTinNop }: { che: "quan-ly" | "ca-nhan"; don: DongDon[]; nopDon?: ThongTinNop }) {
   const router = useRouter();

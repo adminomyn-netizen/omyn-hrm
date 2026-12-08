@@ -21,6 +21,7 @@ const MAU: Record<Exclude<MaCong, "">, string> = {
   CT: "bg-nhan-nhat text-nhan-dam font-semibold",
   N: "bg-canh-bao-nen text-canh-bao",
   P: "bg-canh-bao-nen text-canh-bao font-semibold",
+  R: "bg-canh-bao-nen text-canh-bao font-semibold underline",
   L: "bg-loi-nen text-loi",
   O: "bg-loi-nen text-loi",
   KP: "bg-loi-nen text-loi",
@@ -29,12 +30,12 @@ const MAU: Record<Exclude<MaCong, "">, string> = {
 };
 const so = (n: number) => (n === 0 ? "" : String(Math.round(n * 10) / 10).replace(".", ","));
 const ngayVN = (iso: string) => iso.split("-").reverse().join("/");
-const TONG_COT = ["X", "N", "CT", "P", "L", "O", "KP", "CĐ", "V"] as const;
+const TONG_COT = ["X", "N", "CT", "P", "R", "L", "O", "KP", "CĐ", "V"] as const;
 /** Ô lệch giờ: đỏ nếu chưa có đơn đã duyệt; vàng nếu đã có đơn Đi trễ / Về sớm. */
 const MAU_LECH_DO = "bg-loi-nen text-loi font-semibold ring-2 ring-loi";
 const MAU_LECH_DA_DON = "bg-canh-bao-nen text-canh-bao ring-1 ring-canh-bao";
 
-/** Bảng chấm công tháng: mỗi nhân viên một dòng, mỗi ngày một ô mã công (X, N, CT, P, L, O, KP, CĐ, V), cột tổng và công hưởng lương. */
+/** Bảng chấm công tháng: mỗi nhân viên một dòng, mỗi ngày một ô mã công (X, N, CT, P, R, L, O, KP, CĐ, V), cột tổng và công hưởng lương. */
 export function BangCongThang({ nam, thang, hienTai, dong, ngayLe, soNgay, homNay, thu7Lam }: { nam: number; thang: number; hienTai: { nam: number; thang: number }; dong: DongBangCong[]; ngayLe: NgayLe[]; soNgay: number; homNay: string; thu7Lam: string[] | null }) {
   const router = useRouter();
   const [hopT7, setHopT7] = useState(false);

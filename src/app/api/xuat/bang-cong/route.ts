@@ -7,7 +7,7 @@ import { dinhDangDuLieu, dinhDangTieuDe, traXlsx } from "@/lib/xuat-excel";
 export const dynamic = "force-dynamic";
 
 const THU = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
-const MA = ["X", "N", "CT", "P", "L", "O", "KP", "CĐ", "V"] as const;
+const MA = ["X", "N", "CT", "P", "R", "L", "O", "KP", "CĐ", "V"] as const;
 
 /** Xuất bảng công tháng ra Excel — chỉ Quản trị và Kỹ thuật. */
 export async function GET(req: NextRequest) {

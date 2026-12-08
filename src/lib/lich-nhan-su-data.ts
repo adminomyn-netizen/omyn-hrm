@@ -2,7 +2,7 @@ import "server-only";
 import { dbHr } from "@/lib/hr-db";
 import { suKienThang, congNgay, dauThang, cuoiThang, type BaoCaoL, type DuLieuLich, type HdL, type NghiL, type NghiViecL, type NhanSuL } from "@/lib/lich-nhan-su";
 
-const LOAI_NGHI = ["Nghỉ phép năm", "Nghỉ không lương", "Nghỉ ốm", "Nghỉ chế độ"];
+const LOAI_NGHI = ["Nghỉ phép năm", "Nghỉ việc riêng có lương", "Nghỉ không lương", "Nghỉ ốm", "Nghỉ chế độ"];
 
 /** Đọc mọi dữ liệu cần cho lịch của tháng (nam, thang): nhân sự, hợp đồng còn hiệu lực, đơn nghỉ đã duyệt trong tháng, hạn báo cáo, hồ sơ nghỉ việc gần đây. */
 export async function docDuLieuLich(nam: number, thang: number): Promise<DuLieuLich> {

@@ -6,10 +6,13 @@ import { Chon } from "@/components/ui/Chon";
 import { NgayChon } from "@/components/ui/NgayChon";
 import { GioChon } from "@/components/ui/GioChon";
 import { NHAN_O, NUT_CHINH, NUT_PHU, O_NHIEU_DONG } from "@/components/ui/dinh-dang";
-import { LOAI_NGHI_THEO_GIO } from "@/lib/don-tu";
+import { LOAI_NGHI_THEO_GIO, LY_DO_VIEC_RIENG, NGHI_VIEC_RIENG } from "@/lib/don-tu";
+import type { QuyPhep } from "@/lib/quy-phep";
 
 const GOI_Y_LY_DO: Record<string, string> = {
   "Nghỉ chế độ": "Ghi rõ loại chế độ: thai sản, ...",
+  "Nghỉ việc riêng có lương": "Ghi thêm nếu cần (ngày cưới, người mất...); báo trước chưa đủ thì ghi lý do khẩn cấp",
+  "Nghỉ phép năm": "Mô tả ngắn lý do; báo trước chưa đủ thì ghi lý do bất khả kháng/khẩn cấp",
   "Giải trình công": "Vì sao chấm công chưa đúng (quên chấm, mất mạng, họp ngoài...)",
   "Chấm công ngoài công ty": "Làm việc ở đâu, với ai, giờ bắt đầu và kết thúc",
   "Làm remote": "Làm remote những việc gì",
@@ -21,7 +24,7 @@ const dMY = (iso: string) => iso.split("-").reverse().join("/");
 /** Biểu mẫu nộp đơn trong hộp thoại. Nút type="button" gọi action qua onClick (lý do ở src/lib/actions.ts).
  * Giải trình công: chọn MỘT ngày → hệ thống lấy chấm công của người đó, nêu sai phạm và chỉ hỏi giờ đúng cần sửa về.
  * Nghỉ phép/không lương/ốm: chọn nhiều ngày hoặc một buổi theo khoảng giờ. */
-export function FormDonTu({ xong, huy, loaiChoPhep, phepNam, nhanVienChon, macDinhNopCho, tenNguoiNop }: { xong: () => void; huy: () => void; loaiChoPhep: string[]; phepNam: { daDung: number; moiNam: number; nam: number }; nhanVienChon?: { gia_tri: string; nhan: string }[]; macDinhNopCho?: string; tenNguoiNop?: string }) {
+export function FormDonTu({ xong, huy, loaiChoPhep, phepNam, nhanVienChon, macDinhNopCho, tenNguoiNop }: { xong: () => void; huy: () => void; loaiChoPhep: string[]; phepNam: (QuyPhep & { thuViec: boolean }) | null; nhanVienChon?: { gia_tri: string; nhan: string }[]; macDinhNopCho?: string; tenNguoiNop?: string }) {
   const [loi, setLoi] = useState<string | undefined>();
   const [dangXuLy, startXuLy] = useTransition();
   const formRef = useRef<HTMLFormElement>(null);
@@ -96,12 +99,27 @@ export function FormDonTu({ xong, huy, loaiChoPhep, phepNam, nhanVienChon, macDi
       <div>
         <label htmlFor="d-loai" className={NHAN_O}>Loại đơn *</label>
         <Chon id="d-loai" ten="loai" batBuoc trong="Chọn loại đơn" giaTri={loai} onDoi={(v) => { setLoai(v); setLoi(undefined); if (v === "Giải trình công" && ngayGt) taiChamCong(ngayGt, nopCho); }} luaChon={loaiChoPhep.map((l) => ({ gia_tri: l, nhan: l }))} />
-        {loai === "Nghỉ phép năm" && !nhanVienChon && (
-          <p className="mt-1.5 text-[13px] text-muc-3">
-            Năm {phepNam.nam}: đã dùng hoặc đang chờ duyệt {phepNam.daDung}/{phepNam.moiNam} ngày, còn {Math.max(0, phepNam.moiNam - phepNam.daDung)} ngày. Chủ nhật không tính; nghỉ theo giờ tối đa 4 tiếng tính nửa ngày.
+        {loai === "Nghỉ phép năm" && !nhanVienChon && phepNam && (phepNam.thuViec ? (
+          <p role="alert" className="mt-1.5 rounded-nho bg-canh-bao-nen px-3 py-2 text-[13px] text-canh-bao">
+            Đang thử việc: phép năm vẫn được tích luỹ ({phepNam.tichLuy} ngày) nhưng chỉ dùng từ khi ký HĐ chính thức. Hãy nộp Nghỉ không lương hoặc liên hệ Nhân sự.
           </p>
+        ) : (
+          <p className="mt-1.5 text-[13px] text-muc-3">
+            Năm {phepNam.nam}: được hưởng {phepNam.duoc} ngày (đã tích luỹ {phepNam.tichLuy}, được ứng trước phần còn lại){phepNam.tonConDung > 0 ? `, phép tồn năm trước còn ${phepNam.tonConDung} ngày dùng đến 31/03` : ""}. Đã dùng hoặc đang chờ duyệt {phepNam.da + phepNam.cho} ngày, còn {Math.max(0, phepNam.conLai)} ngày. Chủ nhật không tính; nghỉ theo giờ tối đa 4 tiếng tính nửa ngày.
+          </p>
+        ))}
+        {loai === NGHI_VIEC_RIENG && <p className="mt-1.5 text-[13px] text-muc-3">Có lương, không trừ phép năm. Nghỉ không lương 01 ngày khi ông, bà, anh, chị, em ruột mất hoặc cha/mẹ, anh, chị, em ruột kết hôn: chọn loại Nghỉ không lương.</p>}
+        {(loai === "Nghỉ phép năm" || loai === NGHI_VIEC_RIENG) && (
+          <p className="mt-1 text-[12px] text-muc-3">Báo trước: nửa ngày 01 ngày làm việc; 01 ngày 02 ngày làm việc; 02 ngày 03 ngày làm việc; 03 ngày 01 tuần; từ 04 ngày 02 tuần (trừ tang). Chưa đủ thì ghi lý do, đơn sẽ được đánh dấu cho người duyệt.</p>
         )}
       </div>
+
+      {loai === NGHI_VIEC_RIENG && (
+        <div>
+          <label htmlFor="d-ly-do-rieng" className={NHAN_O}>Lý do nghỉ *</label>
+          <Chon id="d-ly-do-rieng" ten="ly_do_rieng" batBuoc trong="Chọn lý do" luaChon={LY_DO_VIEC_RIENG.map((l) => ({ gia_tri: l.ma, nhan: `${l.nhan} – ${l.toiDa} ngày` }))} />
+        </div>
+      )}
 
       {giaiTrinh ? (
         <>

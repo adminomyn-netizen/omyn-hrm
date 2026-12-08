@@ -7,7 +7,7 @@ export type NguoiCanCham = { nhanVienId: string; userId: string; hoTen: string; 
 export type Nhac = { khung: string; tieuDe: string; noiDung: string; url: string };
 
 const congNgay = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
-const NGHI_CA_NGAY = new Set(["Nghỉ phép năm", "Nghỉ không lương", "Nghỉ ốm"]);
+const NGHI_CA_NGAY = new Set(["Nghỉ phép năm", "Nghỉ việc riêng có lương", "Nghỉ không lương", "Nghỉ ốm"]);
 // Đơn đã duyệt phủ cả ngày thì người đó không phải chấm công (cùng quy tắc với bảng công: lib/cong.ts).
 const KHONG_CHAM = new Set(["Nghỉ chế độ", "Công tác", "Làm remote", "Chấm công ngoài công ty"]);
 

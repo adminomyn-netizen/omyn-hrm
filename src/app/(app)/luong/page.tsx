@@ -4,9 +4,7 @@ import { redirect } from "next/navigation";
 import { TieuDeTrang } from "@/components/ui/TieuDeTrang";
 import { QuanLyLuong } from "@/components/luong/QuanLyLuong";
 import { PhieuLuongCuaToi, type PhieuView } from "@/components/luong/PhieuLuongCuaToi";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { phepNamDuoc } from "@/lib/quy-phep";
-import { layPhepNamDaDung, layDongLuongCuaKy, layKyLuong, layNhanVienIdTheoUser, layPhieuLuongCuaToi, layThamSoLuong, layThoaThuanLuong } from "@/lib/data";
+import { layQuyPhep, layDongLuongCuaKy, layKyLuong, layNhanVienIdTheoUser, layPhieuLuongCuaToi, layThamSoLuong, layThoaThuanLuong } from "@/lib/data";
 import { layNguoiDungDaDuyet } from "@/lib/auth";
 import { duocDuyetLuong } from "@/lib/luong/nguoi-duyet";
 import { dongBoKyTuHoSo } from "@/lib/luong/dong-bo-ky";
@@ -31,9 +29,8 @@ export default async function TrangLuong({ searchParams }: { searchParams: Promi
     const nam = Number(new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Ho_Chi_Minh" }).slice(0, 4));
     const phep = nvId
       ? await (async () => {
-          const { data } = await createAdminClient().from("nhan_vien").select("ngay_vao_lam").eq("id", nvId).maybeSingle();
-          const duoc = phepNamDuoc(data?.ngay_vao_lam ?? null, nam);
-          return { nam, duoc, con: duoc - (await layPhepNamDaDung(nvId, nam)) };
+          const q = await layQuyPhep(nvId, nam);
+          return { nam, duoc: q.duoc + q.tonDaDung + q.tonConDung, con: q.conLai };
         })()
       : null;
     return (
