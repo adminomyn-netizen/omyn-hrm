@@ -260,6 +260,7 @@ export async function capNhatOnb(fd: FormData): Promise<KQ> {
       da_gioi_thieu_cong_ty: fd.get("da_gioi_thieu_cong_ty") === "1",
       mentor_id: hoac(chuoi(fd, "mentor_id", 40)),
       quan_ly_id: hoac(chuoi(fd, "quan_ly_id", 40)),
+      ...(fd.has("nhan_vien_id") ? { nhan_vien_id: hoac(chuoi(fd, "nhan_vien_id", 40)) } : {}),
       ghi_chu: chuoi(fd, "ghi_chu", 1000) || null,
       ngay_hoan_tat: xongThu
         ? new Date().toLocaleDateString("sv-SE", {

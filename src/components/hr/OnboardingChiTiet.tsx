@@ -19,13 +19,13 @@ export type NhiemVu = {
 };
 export type BoChon = { dangDung: string | null; khop: string | null; viTriGhep: string | null; ds: Tra[] };
 export type DanhGia = { id: string; moc: string; ai: string; diem: number | null; ketQua: string; manh: string | null; caiThien: string | null; ngay: string };
-export type Onb = { id: string; hoTen: string; viTri: string | null; email: string | null; dienThoai: string | null; batDau: string; soNgay: number; ngayThu: number; tinhTrang: string; hoSo: string; conThieu: string | null; tkLark: boolean; gioiThieu: boolean; mentorId: string | null; quanLyId: string | null; ghiChu: string | null };
+export type Onb = { id: string; hoTen: string; viTri: string | null; email: string | null; dienThoai: string | null; batDau: string; soNgay: number; ngayThu: number; tinhTrang: string; hoSo: string; conThieu: string | null; tkLark: boolean; gioiThieu: boolean; mentorId: string | null; quanLyId: string | null; ghiChu: string | null; nhanVienId: string | null };
 
 const NGAY = (s: string | null) => (s ? s.split("-").reverse().join("/") : "");
 const KQ = (k: string): "tot" | "cho" | "loi" | "tram" => (k === "Đạt" ? "tot" : k === "Không đạt" ? "loi" : k === "Cần theo dõi" ? "cho" : "tram");
 
 /** Nhóm việc để hiển thị: việc theo bộ vị trí nhóm theo Chặng (như sheet); việc không có chặng nhóm theo 4 giai đoạn. */
-function nhomViec(ds: NhiemVu[]): { ten: string; gd: string; chang: string | null; ds: NhiemVu[] }[] {
+export function nhomViec(ds: NhiemVu[]): { ten: string; gd: string; chang: string | null; ds: NhiemVu[] }[] {
   const coChang = ds.some((n) => n.chang);
   const ra: { ten: string; gd: string; chang: string | null; ds: NhiemVu[] }[] = [];
   for (const n of ds.filter((x) => x.chang)) {
@@ -232,6 +232,7 @@ function FormTrangThai({ onb, nv, lamViec, dang }: { onb: Onb; nv: Tra[]; lamVie
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div><label className={NHAN_O}>Tình trạng thử việc</label><Chon ten="tinh_trang" giaTriMacDinh={onb.tinhTrang} luaChon={TINH_TRANG_ONB.map((x) => ({ gia_tri: x, nhan: x }))} /></div>
         <div><label className={NHAN_O}>Hồ sơ cá nhân</label><Chon ten="trang_thai_ho_so" giaTriMacDinh={onb.hoSo} luaChon={TT_HO_SO.map((x) => ({ gia_tri: x, nhan: x }))} /></div>
+        <div className="sm:col-span-2"><label className={NHAN_O}>Hồ sơ nhân viên của người này</label><Chon ten="nhan_vien_id" trong="Chọn" giaTriMacDinh={onb.nhanVienId ?? ""} luaChon={lc} /><p className="mt-1 text-[12px] text-muc-3">Gắn rồi thì người này tự tick việc của mình ở mục “Lộ trình thử việc của tôi”.</p></div>
         <div><label className={NHAN_O}>Quản lý trực tiếp</label><Chon ten="quan_ly_id" trong="Chọn" giaTriMacDinh={onb.quanLyId ?? ""} luaChon={lc} /></div>
         <div><label className={NHAN_O}>Mentor</label><Chon ten="mentor_id" trong="Chọn" giaTriMacDinh={onb.mentorId ?? ""} luaChon={lc} /></div>
         <div className="sm:col-span-2"><label className={NHAN_O}>Thông tin còn thiếu</label><input name="thong_tin_con_thieu" defaultValue={onb.conThieu ?? ""} className={O_NHAP} placeholder="VD: thiếu CCCD mặt sau, sổ BHXH" /></div>

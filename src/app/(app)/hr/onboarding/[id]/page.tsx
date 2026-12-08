@@ -68,6 +68,7 @@ export default async function TrangOnboardingChiTiet({
           mentorId: o.mentor_id,
           quanLyId: o.quan_ly_id,
           ghiChu: o.ghi_chu,
+          nhanVienId: o.nhan_vien_id ?? null,
         }}
         nhiemVu={(nvu.data ?? []).map((n) => ({
           id: n.id,

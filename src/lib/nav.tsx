@@ -139,6 +139,14 @@ const menuGoc: MucMenu[] = [
     moTa: "Điền sơ yếu lý lịch, người thân và tải giấy tờ của bạn; HCNS xác nhận.",
   },
   {
+    ten: "Lộ trình thử việc của tôi",
+    duong_dan: "/lo-trinh-cua-toi",
+    nhom: "Nhân sự",
+    phan: 3,
+    icon: ListChecks,
+    moTa: "Người đang thử việc tự tick việc đã làm, đánh dấu đã báo cáo 17h, dán link kết quả.",
+  },
+  {
     ten: "Tuyển dụng",
     duong_dan: "/tuyen-dung",
     nhom: "Nhân sự",
