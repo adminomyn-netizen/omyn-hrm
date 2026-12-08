@@ -15,7 +15,7 @@ type Tra = { id: string; ten: string };
 export type NhiemVu = {
   id: string; giaiDoan: string; noiDung: string; han: string | null; xong: boolean;
   ngayThu: number | null; chang: string | null; ketQuaNop: string | null; tieuChiDat: string | null; lamCung: string | null;
-  linkKetQua: string | null; daBaoCao: boolean; diem: number | null; nhanXet: string | null;
+  linkKetQua: string | null; ghiChu?: string | null; daBaoCao: boolean; diem: number | null; nhanXet: string | null;
 };
 export type BoChon = { dangDung: string | null; khop: string | null; viTriGhep: string | null; ds: Tra[] };
 export type DanhGia = { id: string; moc: string; ai: string; diem: number | null; ketQua: string; manh: string | null; caiThien: string | null; ngay: string };
@@ -90,6 +90,8 @@ export function OnboardingChiTiet({ onb, nhiemVu, danhGia, nv, boLoTrinh }: { on
                               <span className="text-[12px] text-muc-3">{n.ngayThu ? `Ngày thứ ${n.ngayThu} · ` : ""}{n.han && <span className={tre ? "font-medium text-loi" : ""}>Hạn {NGAY(n.han)}{tre ? " · quá hạn" : ""}</span>}{n.lamCung ? ` · Làm cùng: ${n.lamCung}` : ""}{n.daBaoCao ? " · Đã báo cáo 17h" : ""}{n.diem ? ` · Điểm ${n.diem}/5` : ""}</span>
                               {n.ketQuaNop && <span className="block text-[12px] text-muc-2">Kết quả nộp: {n.ketQuaNop}</span>}
                               {n.tieuChiDat && <span className="block text-[12px] text-muc-2">Thế nào là đạt: {n.tieuChiDat}</span>}
+                              {n.ghiChu && <span className="block whitespace-pre-line text-[12px] text-muc-2">Người làm ghi: {n.ghiChu}</span>}
+                              {n.linkKetQua && <span className="block break-all text-[12px] text-muc-2">Link: {n.linkKetQua}</span>}
                               {n.nhanXet && <span className="block text-[12px] text-muc-2">Người kèm: {n.nhanXet}</span>}</span>
                           </button>
                             <button type="button" onClick={() => setSuaId(n.id)} aria-label={`Sửa việc: ${n.noiDung}`} className="mt-1.5 shrink-0 rounded-nho p-1.5 text-muc-3 hover:bg-giay-tram hover:text-muc"><Pencil strokeWidth={1.7} className="h-4 w-4" /></button>

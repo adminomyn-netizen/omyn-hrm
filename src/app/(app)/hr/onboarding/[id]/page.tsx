@@ -82,6 +82,7 @@ export default async function TrangOnboardingChiTiet({
           tieuChiDat: n.tieu_chi_dat,
           lamCung: n.lam_cung,
           linkKetQua: n.link_ket_qua,
+          ghiChu: n.ghi_chu_nguoi_lam ?? null,
           daBaoCao: n.da_bao_cao,
           diem: n.diem_nguoi_kem,
           nhanXet: n.nhan_xet_nguoi_kem,

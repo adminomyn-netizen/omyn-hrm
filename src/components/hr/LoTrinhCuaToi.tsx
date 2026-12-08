@@ -5,17 +5,18 @@ import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
 import { tuCapNhatViec } from "@/app/(app)/lo-trinh-cua-toi/actions";
 import { nhomViec, type NhiemVu } from "@/components/hr/OnboardingChiTiet";
-import { NUT_CHINH, NUT_PHU, O_NHAP } from "@/components/ui/dinh-dang";
+import { NUT_CHINH, NUT_PHU, O_NHAP, O_NHIEU_DONG } from "@/components/ui/dinh-dang";
 
 const NGAY = (s: string | null) => (s ? s.split("-").reverse().join("/") : "");
 
-/** Người thử việc tự tick việc của mình: xong, đã báo cáo 17h, dán link kết quả. Nội dung, hạn, điểm do HCNS / người kèm. */
+/** Người thử việc tự tick việc của mình: xong, đã báo cáo 17h, dán link hoặc ghi chú, dẫn chứng. Nội dung, hạn, điểm do HCNS / người kèm. */
 export function LoTrinhCuaToi({ batDau, soNgay, ngayThu, nhiemVu }: { batDau: string; soNgay: number; ngayThu: number; nhiemVu: NhiemVu[] }) {
   const router = useRouter();
   const [loi, setLoi] = useState<string>();
   const [dang, bat] = useTransition();
   const [moId, setMoId] = useState<string | null>(null);
   const [link, setLink] = useState("");
+  const [ghiChu, setGhiChu] = useState("");
   const gui = (id: string, o: Record<string, string>, sau?: () => void) =>
     bat(async () => {
       const fd = new FormData();
@@ -63,16 +64,18 @@ export function LoTrinhCuaToi({ batDau, soNgay, ngayThu, nhiemVu }: { batDau: st
                           {n.ketQuaNop && <p className="text-[12px] text-muc-2">Kết quả nộp: {n.ketQuaNop}</p>}
                           {n.tieuChiDat && <p className="text-[12px] text-muc-2">Thế nào là đạt: {n.tieuChiDat}</p>}
                           {n.nhanXet && <p className="text-[12px] text-muc-2">Người kèm: {n.nhanXet}</p>}
+                          {n.ghiChu && <p className="whitespace-pre-line text-[12px] text-muc-2">Ghi chú / dẫn chứng: {n.ghiChu}</p>}
                           {n.linkKetQua && <a href={n.linkKetQua} target="_blank" rel="noreferrer" className="block break-all text-[12px] text-nhan-dam hover:underline">{n.linkKetQua}</a>}
                           <div className="mt-1.5 flex flex-wrap items-center gap-2">
                             <button type="button" disabled={dang} onClick={() => gui(n.id, { da_bao_cao: n.daBaoCao ? "0" : "1" })} aria-pressed={n.daBaoCao}
                               className={`rounded-tag border px-2.5 py-1 text-[12px] disabled:opacity-70 ${n.daBaoCao ? "border-transparent nut-vang" : "border-vien-dam text-muc-2"}`}>{n.daBaoCao ? "Đã báo cáo 17h" : "Chưa báo cáo 17h"}</button>
-                            <button type="button" onClick={() => { setMoId(moId === n.id ? null : n.id); setLink(n.linkKetQua ?? ""); }} className="rounded-tag border border-vien-dam px-2.5 py-1 text-[12px] text-muc-2">{n.linkKetQua ? "Sửa link kết quả" : "Dán link kết quả"}</button>
+                            <button type="button" onClick={() => { setMoId(moId === n.id ? null : n.id); setLink(n.linkKetQua ?? ""); setGhiChu(n.ghiChu ?? ""); }} className="rounded-tag border border-vien-dam px-2.5 py-1 text-[12px] text-muc-2">{n.linkKetQua || n.ghiChu ? "Sửa kết quả, dẫn chứng" : "Thêm kết quả, dẫn chứng"}</button>
                           </div>
                           {moId === n.id && (
-                            <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-                              <input value={link} onChange={(e) => setLink(e.target.value)} className={O_NHAP} placeholder="https://..." aria-label="Link kết quả" />
-                              <div className="flex gap-2"><button type="button" disabled={dang} className={NUT_CHINH} onClick={() => gui(n.id, { link_ket_qua: link }, () => setMoId(null))}>Lưu</button><button type="button" className={NUT_PHU} onClick={() => setMoId(null)}>Huỷ</button></div>
+                            <div className="mt-2 space-y-2">
+                              <input value={link} onChange={(e) => setLink(e.target.value)} className={O_NHAP} placeholder="Link kết quả (nếu có): https://..." aria-label="Link kết quả" />
+                              <textarea value={ghiChu} onChange={(e) => setGhiChu(e.target.value)} className={O_NHIEU_DONG} style={{ minHeight: 72 }} placeholder="Ghi chú hoặc dẫn chứng: đã làm gì, ở đâu, ai xác nhận, số liệu…" aria-label="Ghi chú, dẫn chứng" />
+                              <div className="flex justify-end gap-2"><button type="button" className={NUT_PHU} onClick={() => setMoId(null)}>Huỷ</button><button type="button" disabled={dang} className={NUT_CHINH} onClick={() => gui(n.id, { link_ket_qua: link, ghi_chu_nguoi_lam: ghiChu }, () => setMoId(null))}>Lưu</button></div>
                             </div>
                           )}
                         </div>

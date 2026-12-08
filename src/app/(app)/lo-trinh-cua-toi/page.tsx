@@ -26,14 +26,14 @@ export default async function TrangLoTrinhCuaToi() {
   const { data: nvu } = await db.from("onb_nhiem_vu").select("*").eq("onb_id", o.id).order("thu_tu");
   return (
     <>
-      <TieuDeTrang tieuDe="Lộ trình thử việc của tôi" phu="Làm xong việc nào thì tick việc đó, đánh dấu đã báo cáo 17h và dán link kết quả. Người kèm chấm điểm, nhận xét." />
+      <TieuDeTrang tieuDe="Lộ trình thử việc của tôi" phu="Làm xong việc nào thì tick việc đó, đánh dấu đã báo cáo 17h và dán link hoặc ghi chú, dẫn chứng (việc không gắn được link). Người kèm chấm điểm, nhận xét." />
       <LoTrinhCuaToi
         batDau={o.ngay_bat_dau}
         soNgay={o.so_ngay_thu_viec}
         ngayThu={ngayThuViec(o.ngay_bat_dau, homNayVN())}
         nhiemVu={(nvu ?? []).map((n) => ({
           id: n.id, giaiDoan: n.giai_doan, noiDung: n.noi_dung, han: n.han, xong: n.xong, ngayThu: n.ngay_thu, chang: n.chang,
-          ketQuaNop: n.ket_qua_nop, tieuChiDat: n.tieu_chi_dat, lamCung: n.lam_cung, linkKetQua: n.link_ket_qua, daBaoCao: n.da_bao_cao,
+          ketQuaNop: n.ket_qua_nop, tieuChiDat: n.tieu_chi_dat, lamCung: n.lam_cung, linkKetQua: n.link_ket_qua, ghiChu: n.ghi_chu_nguoi_lam ?? null, daBaoCao: n.da_bao_cao,
           diem: n.diem_nguoi_kem, nhanXet: n.nhan_xet_nguoi_kem,
         }))}
       />
