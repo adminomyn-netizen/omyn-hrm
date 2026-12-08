@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { layNguoiDungHienTai } from "@/lib/auth";
 import { dbHr } from "@/lib/hr-db";
 import { ghiLichSuNhanSu } from "@/lib/nhan-su-lich-su";
+import { apBoChoNguoi, docBoLoTrinh, ghepBo, viTriDeGhep } from "@/lib/lo-trinh-bo";
 import {
   GIAI_DOAN,
   NHIEM_VU_MAU,
@@ -60,6 +61,13 @@ export async function themNguoiMoi(fd: FormData): Promise<KQ> {
     .select("id")
     .single();
   if (error || !data) return { loi: "Chưa tạo được. Thử lại sau." };
+  // Vị trí khớp một bộ lộ trình (màn "Lộ trình thử việc mẫu") thì lấy việc của bộ đó, hạn = ngày bắt đầu + số ngày của từng việc.
+  const bo = await ghepBo(db, chuoi(fd, "vi_tri") || null);
+  if (bo) {
+    await apBoChoNguoi(db, { onbId: data.id, boId: bo.id, batDau });
+    lamMoi();
+    return { ok: true, id: data.id };
+  }
   // Việc mẫu lấy ở màn "Lộ trình thử việc mẫu" (Nhân sự sửa được); bảng trống hoặc lỗi đọc thì dùng bản mặc định trong mã.
   const { data: mauDb } = await db
     .from("onb_nhiem_vu_mau")
@@ -107,7 +115,7 @@ export async function themNhiemVu(fd: FormData): Promise<KQ> {
   if (!(await quanTri())) return KHONG_QUYEN;
   const onbId = chuoi(fd, "onb_id", 40);
   const gd = chuoi(fd, "giai_doan");
-  const nd = chuoi(fd, "noi_dung", 300);
+  const nd = chuoi(fd, "noi_dung", 1000);
   const han = chuoi(fd, "han");
   if (!uuid(onbId) || !(GIAI_DOAN as readonly string[]).includes(gd))
     return { loi: "Dữ liệu chưa hợp lệ." };
@@ -119,6 +127,7 @@ export async function themNhiemVu(fd: FormData): Promise<KQ> {
       giai_doan: gd,
       noi_dung: nd,
       han: ngay(han) ? han : null,
+      chang: chuoi(fd, "chang") || null,
       thu_tu: 1000 + (Date.now() % 100000),
     });
   if (error) return { loi: "Chưa thêm được." };
@@ -133,20 +142,52 @@ export async function suaNhiemVu(fd: FormData): Promise<KQ> {
   const onbId = chuoi(fd, "onb_id", 40);
   const id = chuoi(fd, "id", 40);
   const gd = chuoi(fd, "giai_doan");
-  const noiDung = chuoi(fd, "noi_dung", 300);
+  const noiDung = chuoi(fd, "noi_dung", 1000);
   const han = chuoi(fd, "han");
   if (!uuid(onbId) || !uuid(id) || !(GIAI_DOAN as readonly string[]).includes(gd)) return { loi: "Dữ liệu chưa hợp lệ." };
   if (!noiDung) return { loi: "Nhập nội dung việc cần làm." };
   if (han && !ngay(han)) return { loi: "Hạn chưa đúng ngày." };
   const db = dbHr();
-  const { data: truoc } = await db.from("onb_nhiem_vu").select("giai_doan, noi_dung, han").eq("id", id).eq("onb_id", onbId).maybeSingle();
+  const diem = chuoi(fd, "diem_nguoi_kem", 2);
+  if (diem && !/^[1-5]$/.test(diem)) return { loi: "Điểm người kèm chấm từ 1 đến 5." };
+  const { data: truoc } = await db.from("onb_nhiem_vu").select("giai_doan, noi_dung, han, ket_qua_nop, tieu_chi_dat, lam_cung, link_ket_qua, da_bao_cao, diem_nguoi_kem, nhan_xet_nguoi_kem").eq("id", id).eq("onb_id", onbId).maybeSingle();
   if (!truoc) return { loi: "Không tìm thấy việc này." };
-  const sau = { giai_doan: gd, noi_dung: noiDung, han: han || null };
+  // Các cột theo dõi như sheet (kết quả nộp, đã báo cáo 17h, điểm và nhận xét người kèm): chỉ đổi khi biểu mẫu có gửi.
+  const them: Record<string, string | number | boolean | null> = {};
+  for (const k of ["ket_qua_nop", "tieu_chi_dat", "lam_cung", "link_ket_qua", "nhan_xet_nguoi_kem"] as const) if (fd.has(k)) them[k] = chuoi(fd, k, 1000) || null;
+  if (fd.has("da_bao_cao")) them.da_bao_cao = fd.get("da_bao_cao") === "1";
+  if (fd.has("diem_nguoi_kem")) them.diem_nguoi_kem = diem ? Number(diem) : null;
+  const sau = { giai_doan: gd, noi_dung: noiDung, han: han || null, ...them };
   const { error } = await db.from("onb_nhiem_vu").update(sau).eq("id", id).eq("onb_id", onbId);
   if (error) return { loi: "Chưa lưu được." };
   await ghiLichSuNhanSu({ nhanVienId: null, doiTuong: "Lộ trình thử việc", doiTuongId: id, hanhDong: "Sửa", moTa: `Sửa việc “${noiDung}”`, truoc, sau, nguoi: { id: nd.id, hoTen: nd.hoTen } });
   lamMoi(onbId);
   return { ok: true };
+}
+
+/** "Áp lộ trình theo vị trí": thêm vào lộ trình của người này các việc còn thiếu của bộ khớp vị trí (hoặc bộ chọn tay).
+ * Không xoá việc đã tick xong. Tuỳ chọn bỏ các việc CHƯA xong không thuộc bộ (vd 15 việc mẫu chung). Ghi lịch sử. */
+export async function apLoTrinhTheoViTri(fd: FormData): Promise<KQ & { them?: number }> {
+  const nd = await quanTri();
+  if (!nd) return KHONG_QUYEN;
+  const onbId = chuoi(fd, "onb_id", 40);
+  const chon = chuoi(fd, "bo_id", 40);
+  if (!uuid(onbId) || (chon && !uuid(chon))) return { loi: "Dữ liệu chưa hợp lệ." };
+  const db = dbHr();
+  const { data: o } = await db.from("theo_doi_onboarding").select("id, ho_ten, vi_tri, nhan_vien_id, ngay_bat_dau, bo_id").eq("id", onbId).maybeSingle();
+  if (!o) return { loi: "Không tìm thấy người này." };
+  const viTri = await viTriDeGhep(db, o);
+  const bo = chon ? (await docBoLoTrinh(db, true)).find((b) => b.id === chon) ?? null : await ghepBo(db, viTri);
+  if (!bo) return { loi: `Chưa có bộ lộ trình nào khớp vị trí “${viTri ?? "trống"}”. Chọn bộ bằng tay hoặc thêm từ khoá cho bộ ở màn Lộ trình thử việc mẫu.` };
+  const kq = await apBoChoNguoi(db, { onbId, boId: bo.id, batDau: o.ngay_bat_dau as string, boViecChuaXongKhac: fd.get("bo_viec_khac") === "1" });
+  if ("loi" in kq) return { loi: kq.loi };
+  await ghiLichSuNhanSu({
+    nhanVienId: (o.nhan_vien_id as string | null) ?? null, doiTuong: "Lộ trình thử việc", doiTuongId: onbId, hanhDong: "Thêm",
+    moTa: `Áp lộ trình “${bo.ten}” cho ${o.ho_ten as string}: thêm ${kq.them} việc, giữ ${kq.giu} việc đã có${kq.boDi.length ? `, bỏ ${kq.boDi.length} việc chưa làm không thuộc bộ` : ""}`,
+    truoc: { bo_id: o.bo_id, vi_tri: viTri }, sau: { bo_id: bo.id, them: kq.them, bo_di: kq.boDi }, nguoi: { id: nd.id, hoTen: nd.hoTen },
+  });
+  lamMoi(onbId);
+  return { ok: true, them: kq.them };
 }
 
 /** Xoá một việc khỏi lộ trình của một người (không ảnh hưởng người khác hay bảng mẫu). Ghi lịch sử. */

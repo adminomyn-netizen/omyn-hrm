@@ -36,3 +36,28 @@ export function ngayThuViec(batDau: string, homNay: string): number {
   return Math.round((new Date(`${homNay}T00:00:00Z`).getTime() - new Date(`${batDau}T00:00:00Z`).getTime()) / NGAY_MS) + 1;
 }
 export const homNayVN = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Ho_Chi_Minh" });
+
+/** Chuẩn hoá để so vị trí: bỏ dấu, đ → d, chữ thường, gộp khoảng trắng. */
+export const chuanHoaViTri = (s: string) =>
+  s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/gi, "d").toLowerCase().replace(/\s+/g, " ").trim();
+
+export type BoLoTrinhGon = { id: string; ten: string; tuKhoa: string[]; thuTu: number };
+
+/** Chọn bộ lộ trình theo vị trí của người mới: bộ có từ khoá (hoặc cả tên bộ) nằm trong vị trí.
+ * Nhiều bộ khớp thì lấy bộ có từ khoá dài nhất, bằng nhau thì bộ đứng trước. Không khớp thì null (dùng mẫu chung).
+ * Chỉ truyền vào các bộ đang dùng. */
+export function chonBoLoTrinh<T extends BoLoTrinhGon>(viTri: string | null | undefined, bo: T[]): T | null {
+  const vt = chuanHoaViTri(viTri ?? "");
+  if (!vt) return null;
+  let tot: { b: T; diem: number } | null = null;
+  for (const b of bo) {
+    const khoa = [...b.tuKhoa, b.ten].map(chuanHoaViTri).filter((k) => k && vt.includes(k));
+    const diem = Math.max(0, ...khoa.map((k) => k.length));
+    if (diem > 0 && (!tot || diem > tot.diem || (diem === tot.diem && b.thuTu < tot.b.thuTu))) tot = { b, diem };
+  }
+  return tot?.b ?? null;
+}
+
+/** Giai đoạn theo số ngày tính từ ngày bắt đầu (khi thêm việc vào bộ mà không chọn giai đoạn). */
+export const giaiDoanTheoHan = (hanNgay: number): GiaiDoan =>
+  hanNgay < 0 ? "Trước ngày 1" : hanNgay < 7 ? "Tuần 1" : hanNgay <= 30 ? "Ngày 30" : "Ngày 60";

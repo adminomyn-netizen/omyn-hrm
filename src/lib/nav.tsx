@@ -1024,7 +1024,7 @@ const menuGoc: MucMenu[] = [
     phan: 2,
     icon: UserPlus,
     chiVaiTro: CHI_QUAN_LY,
-    moTa: "Sửa danh sách việc mẫu 4 giai đoạn của lộ trình thử việc.",
+    moTa: "Lộ trình thử việc từng ngày theo vị trí, và mẫu chung 4 giai đoạn cho vị trí chưa có bộ.",
   },
   {
     ten: "Hợp đồng lao động",

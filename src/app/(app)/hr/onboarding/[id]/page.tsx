@@ -6,7 +6,8 @@ import { OnboardingChiTiet } from "@/components/hr/OnboardingChiTiet";
 import { TieuDeTrang } from "@/components/ui/TieuDeTrang";
 import { yeuCauVaiTro } from "@/lib/auth";
 import { dbHr } from "@/lib/hr-db";
-import { homNayVN, ngayThuViec } from "@/lib/onboarding";
+import { chonBoLoTrinh, homNayVN, ngayThuViec } from "@/lib/onboarding";
+import { docBoLoTrinh, viTriDeGhep } from "@/lib/lo-trinh-bo";
 
 export default async function TrangOnboardingChiTiet({
   params,
@@ -23,7 +24,7 @@ export default async function TrangOnboardingChiTiet({
     .eq("id", id)
     .maybeSingle();
   if (!o) notFound();
-  const [nvu, dg, nv] = await Promise.all([
+  const [nvu, dg, nv, boTatCa, viTriGhep] = await Promise.all([
     db.from("onb_nhiem_vu").select("*").eq("onb_id", id).order("thu_tu"),
     db
       .from("danh_gia_thu_viec")
@@ -35,7 +36,10 @@ export default async function TrangOnboardingChiTiet({
       .select("id, ho_ten, ma_nhan_vien")
       .neq("trang_thai", "Đã nghỉ")
       .order("ho_ten"),
+    docBoLoTrinh(db, true),
+    viTriDeGhep(db, o),
   ]);
+  const boKhop = chonBoLoTrinh(viTriGhep, boTatCa.filter((b) => b.hoatDong));
   return (
     <>
       <TieuDeTrang
@@ -71,7 +75,22 @@ export default async function TrangOnboardingChiTiet({
           noiDung: n.noi_dung,
           han: n.han,
           xong: n.xong,
+          ngayThu: n.ngay_thu,
+          chang: n.chang,
+          ketQuaNop: n.ket_qua_nop,
+          tieuChiDat: n.tieu_chi_dat,
+          lamCung: n.lam_cung,
+          linkKetQua: n.link_ket_qua,
+          daBaoCao: n.da_bao_cao,
+          diem: n.diem_nguoi_kem,
+          nhanXet: n.nhan_xet_nguoi_kem,
         }))}
+        boLoTrinh={{
+          dangDung: o.bo_id ?? null,
+          khop: boKhop?.id ?? null,
+          viTriGhep,
+          ds: boTatCa.map((b) => ({ id: b.id, ten: b.hoatDong ? b.ten : `${b.ten} (đang tắt)` })),
+        }}
         danhGia={(dg.data ?? []).map((d) => ({
           id: d.id,
           moc: d.moc,
