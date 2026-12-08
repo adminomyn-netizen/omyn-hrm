@@ -3,7 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Pencil, Plus } from "lucide-react";
-import { capNhatOnb, doiNhiemVu, luuDanhGiaThuViec, suaNhiemVu, themNhiemVu, xoaNhiemVu, xoaOnb } from "@/app/(app)/hr/onboarding/actions";
+import { apLoTrinhTheoViTri, capNhatOnb, doiNhiemVu, luuDanhGiaThuViec, suaNhiemVu, themNhiemVu, xoaNhiemVu, xoaOnb } from "@/app/(app)/hr/onboarding/actions";
 import { Chon } from "@/components/ui/Chon";
 import { Gat } from "@/components/ui/Gat";
 import { NgayChon } from "@/components/ui/NgayChon";
@@ -12,14 +12,34 @@ import { NHAN_O, NUT_CHINH, NUT_CHU_NGUY, NUT_PHU, O_NHAP, O_NHIEU_DONG } from "
 import { GIAI_DOAN, TINH_TRANG_ONB, TT_HO_SO } from "@/lib/onboarding";
 
 type Tra = { id: string; ten: string };
-export type NhiemVu = { id: string; giaiDoan: string; noiDung: string; han: string | null; xong: boolean };
+export type NhiemVu = {
+  id: string; giaiDoan: string; noiDung: string; han: string | null; xong: boolean;
+  ngayThu: number | null; chang: string | null; ketQuaNop: string | null; tieuChiDat: string | null; lamCung: string | null;
+  linkKetQua: string | null; daBaoCao: boolean; diem: number | null; nhanXet: string | null;
+};
+export type BoChon = { dangDung: string | null; khop: string | null; viTriGhep: string | null; ds: Tra[] };
 export type DanhGia = { id: string; moc: string; ai: string; diem: number | null; ketQua: string; manh: string | null; caiThien: string | null; ngay: string };
 export type Onb = { id: string; hoTen: string; viTri: string | null; email: string | null; dienThoai: string | null; batDau: string; soNgay: number; ngayThu: number; tinhTrang: string; hoSo: string; conThieu: string | null; tkLark: boolean; gioiThieu: boolean; mentorId: string | null; quanLyId: string | null; ghiChu: string | null };
 
 const NGAY = (s: string | null) => (s ? s.split("-").reverse().join("/") : "");
 const KQ = (k: string): "tot" | "cho" | "loi" | "tram" => (k === "Đạt" ? "tot" : k === "Không đạt" ? "loi" : k === "Cần theo dõi" ? "cho" : "tram");
 
-export function OnboardingChiTiet({ onb, nhiemVu, danhGia, nv }: { onb: Onb; nhiemVu: NhiemVu[]; danhGia: DanhGia[]; nv: Tra[] }) {
+/** Nhóm việc để hiển thị: việc theo bộ vị trí nhóm theo Chặng (như sheet); việc không có chặng nhóm theo 4 giai đoạn. */
+function nhomViec(ds: NhiemVu[]): { ten: string; gd: string; chang: string | null; ds: NhiemVu[] }[] {
+  const coChang = ds.some((n) => n.chang);
+  const ra: { ten: string; gd: string; chang: string | null; ds: NhiemVu[] }[] = [];
+  for (const n of ds.filter((x) => x.chang)) {
+    const g = ra.find((x) => x.chang === n.chang);
+    if (g) g.ds.push(n); else ra.push({ ten: `Chặng ${n.chang}`, gd: n.giaiDoan, chang: n.chang, ds: [n] });
+  }
+  for (const gd of GIAI_DOAN) {
+    const d = ds.filter((x) => !x.chang && x.giaiDoan === gd);
+    if (d.length || !coChang) ra.push({ ten: gd, gd, chang: null, ds: d });
+  }
+  return ra;
+}
+
+export function OnboardingChiTiet({ onb, nhiemVu, danhGia, nv, boLoTrinh }: { onb: Onb; nhiemVu: NhiemVu[]; danhGia: DanhGia[]; nv: Tra[]; boLoTrinh: BoChon }) {
   const router = useRouter();
   const [loi, setLoi] = useState<string>();
   const [dang, bat] = useTransition();
@@ -46,9 +66,9 @@ export function OnboardingChiTiet({ onb, nhiemVu, danhGia, nv }: { onb: Onb; nhi
 
       <section aria-label="Lộ trình 60 ngày">
         <h2 className="mb-4 text-[20px] font-semibold text-muc">Lộ trình {onb.soNgay} ngày</h2>
+        <ApLoTrinh onbId={onb.id} bo={boLoTrinh} lamViec={lamViec} dang={dang} />
         <ol className="space-y-6">
-          {GIAI_DOAN.map((gd) => {
-            const ds = nhiemVu.filter((n) => n.giaiDoan === gd);
+          {nhomViec(nhiemVu).map(({ ten: gd, gd: gdThem, chang, ds }) => {
             const x = ds.filter((n) => n.xong).length;
             return (
               <li key={gd} className="relative border-l-2 border-vien pl-5">
@@ -67,7 +87,10 @@ export function OnboardingChiTiet({ onb, nhiemVu, danhGia, nv }: { onb: Onb; nhi
                             className="flex min-w-0 flex-1 items-start gap-3 rounded-nho px-2 py-2 text-left transition-colors hover:bg-giay-tram disabled:opacity-70">
                             <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${n.xong ? "border-transparent nut-vang" : "border-vien-dam bg-giay-sang"}`}>{n.xong && <Check strokeWidth={2.4} className="h-3.5 w-3.5" />}</span>
                             <span className="min-w-0 flex-1"><span className={`block text-[14px] ${n.xong ? "text-muc-3 line-through" : "text-muc"}`}>{n.noiDung}</span>
-                              {n.han && <span className={`text-[12px] ${tre ? "font-medium text-loi" : "text-muc-3"}`}>Hạn {NGAY(n.han)}{tre ? " · quá hạn" : ""}</span>}</span>
+                              <span className="text-[12px] text-muc-3">{n.ngayThu ? `Ngày thứ ${n.ngayThu} · ` : ""}{n.han && <span className={tre ? "font-medium text-loi" : ""}>Hạn {NGAY(n.han)}{tre ? " · quá hạn" : ""}</span>}{n.lamCung ? ` · Làm cùng: ${n.lamCung}` : ""}{n.daBaoCao ? " · Đã báo cáo 17h" : ""}{n.diem ? ` · Điểm ${n.diem}/5` : ""}</span>
+                              {n.ketQuaNop && <span className="block text-[12px] text-muc-2">Kết quả nộp: {n.ketQuaNop}</span>}
+                              {n.tieuChiDat && <span className="block text-[12px] text-muc-2">Thế nào là đạt: {n.tieuChiDat}</span>}
+                              {n.nhanXet && <span className="block text-[12px] text-muc-2">Người kèm: {n.nhanXet}</span>}</span>
                           </button>
                             <button type="button" onClick={() => setSuaId(n.id)} aria-label={`Sửa việc: ${n.noiDung}`} className="mt-1.5 shrink-0 rounded-nho p-1.5 text-muc-3 hover:bg-giay-tram hover:text-muc"><Pencil strokeWidth={1.7} className="h-4 w-4" /></button>
                           </div>
@@ -76,7 +99,7 @@ export function OnboardingChiTiet({ onb, nhiemVu, danhGia, nv }: { onb: Onb; nhi
                     );
                   })}
                 </ul>
-                <ThemViec onbId={onb.id} gd={gd} lamViec={lamViec} />
+                <ThemViec onbId={onb.id} gd={gdThem} chang={chang} lamViec={lamViec} />
               </li>
             );
           })}
@@ -112,29 +135,68 @@ function SuaViec({ nv, onbId, dong, lamViec, dang }: { nv: NhiemVu; onbId: strin
   const [noiDung, setNoiDung] = useState(nv.noiDung);
   const [gd, setGd] = useState(nv.giaiDoan);
   const [han, setHan] = useState(nv.han ?? "");
+  const [ketQua, setKetQua] = useState(nv.ketQuaNop ?? "");
+  const [link, setLink] = useState(nv.linkKetQua ?? "");
+  const [baoCao, setBaoCao] = useState(nv.daBaoCao);
+  const [diem, setDiem] = useState(nv.diem ? String(nv.diem) : "");
+  const [nhanXet, setNhanXet] = useState(nv.nhanXet ?? "");
   return (
     <div className="space-y-3 rounded-nho border border-vien bg-giay-sang p-3">
-      <div><label className={NHAN_O} htmlFor={`sv-nd-${nv.id}`}>Việc cần làm</label><input id={`sv-nd-${nv.id}`} value={noiDung} maxLength={300} onChange={(e) => setNoiDung(e.target.value)} className={O_NHAP} /></div>
+      <div><label className={NHAN_O} htmlFor={`sv-nd-${nv.id}`}>Việc cần làm</label><textarea id={`sv-nd-${nv.id}`} value={noiDung} maxLength={1000} onChange={(e) => setNoiDung(e.target.value)} className={O_NHIEU_DONG} style={{ minHeight: 64 }} /></div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div><label className={NHAN_O}>Giai đoạn</label><Chon ariaLabel="Giai đoạn" giaTri={gd} onDoi={setGd} luaChon={GIAI_DOAN.map((g) => ({ gia_tri: g, nhan: g }))} /></div>
         <div><label className={NHAN_O} htmlFor={`sv-han-${nv.id}`}>Hạn (để trống nếu không có)</label><NgayChon id={`sv-han-${nv.id}`} ariaLabel="Hạn" giaTri={han} onDoi={setHan} /></div>
+        <div className="sm:col-span-2"><label className={NHAN_O} htmlFor={`sv-kq-${nv.id}`}>Kết quả nộp trước 17h</label><input id={`sv-kq-${nv.id}`} value={ketQua} maxLength={1000} onChange={(e) => setKetQua(e.target.value)} className={O_NHAP} /></div>
+        <div className="sm:col-span-2"><label className={NHAN_O} htmlFor={`sv-link-${nv.id}`}>Link kết quả</label><input id={`sv-link-${nv.id}`} value={link} maxLength={1000} onChange={(e) => setLink(e.target.value)} className={O_NHAP} placeholder="Dán link file/ảnh đã nộp" /></div>
+        <div><label className={NHAN_O}>Điểm người kèm chấm (1–5)</label><Chon ariaLabel="Điểm người kèm" giaTri={diem} onDoi={setDiem} trong="Chưa chấm" luaChon={[{ gia_tri: "", nhan: "Chưa chấm" }, ...["1", "2", "3", "4", "5"].map((x) => ({ gia_tri: x, nhan: x }))]} /></div>
+        <div className="flex items-end pb-2"><Gat nhan="Đã báo cáo 17h" giaTriMacDinh={nv.daBaoCao} onDoi={setBaoCao} /></div>
+        <div className="sm:col-span-2"><label className={NHAN_O} htmlFor={`sv-nx-${nv.id}`}>Nhận xét người kèm</label><input id={`sv-nx-${nv.id}`} value={nhanXet} maxLength={1000} onChange={(e) => setNhanXet(e.target.value)} className={O_NHAP} /></div>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <button type="button" disabled={dang} className={NUT_CHU_NGUY} onClick={() => { if (window.confirm("Xoá việc này khỏi lộ trình của người này?")) lamViec(async () => { const k = await xoaNhiemVu(onbId, nv.id); if (!k.loi) dong(); return k; }); }}>Xoá việc</button>
         <div className="flex gap-2"><button type="button" className={NUT_PHU} onClick={dong}>Đóng</button>
-          <button type="button" disabled={dang || !noiDung.trim()} className={NUT_CHINH} onClick={() => { const fd = new FormData(); fd.set("onb_id", onbId); fd.set("id", nv.id); fd.set("giai_doan", gd); fd.set("noi_dung", noiDung); fd.set("han", han); lamViec(async () => { const k = await suaNhiemVu(fd); if (!k.loi) dong(); return k; }); }}>{dang ? "Đang lưu" : "Lưu"}</button></div>
+          <button type="button" disabled={dang || !noiDung.trim()} className={NUT_CHINH} onClick={() => { const fd = new FormData(); fd.set("onb_id", onbId); fd.set("id", nv.id); fd.set("giai_doan", gd); fd.set("noi_dung", noiDung); fd.set("han", han); fd.set("ket_qua_nop", ketQua); fd.set("link_ket_qua", link); fd.set("da_bao_cao", baoCao ? "1" : "0"); fd.set("diem_nguoi_kem", diem); fd.set("nhan_xet_nguoi_kem", nhanXet); lamViec(async () => { const k = await suaNhiemVu(fd); if (!k.loi) dong(); return k; }); }}>{dang ? "Đang lưu" : "Lưu"}</button></div>
       </div>
     </div>
   );
 }
 
-function ThemViec({ onbId, gd, lamViec }: { onbId: string; gd: string; lamViec: (f: () => Promise<{ loi?: string }>) => void }) {
+function ThemViec({ onbId, gd, chang, lamViec }: { onbId: string; gd: string; chang: string | null; lamViec: (f: () => Promise<{ loi?: string }>) => void }) {
   const [mo, setMo] = useState(false);
   const [nd, setNd] = useState("");
   if (!mo) return <button type="button" onClick={() => setMo(true)} className="mt-2 inline-flex items-center gap-1 px-2 text-[13px] font-medium text-nhan-dam hover:underline"><Plus strokeWidth={1.8} className="h-3.5 w-3.5" />Thêm việc</button>;
   return (
     <div className="mt-2 flex gap-2"><input value={nd} onChange={(e) => setNd(e.target.value)} placeholder="Việc cần làm…" className={O_NHAP} aria-label="Việc cần làm" />
-      <button type="button" className={NUT_CHINH} onClick={() => { const fd = new FormData(); fd.set("onb_id", onbId); fd.set("giai_doan", gd); fd.set("noi_dung", nd); lamViec(async () => { const k = await themNhiemVu(fd); if (!k.loi) { setNd(""); setMo(false); } return k; }); }}>Thêm</button></div>
+      <button type="button" className={NUT_CHINH} onClick={() => { const fd = new FormData(); fd.set("onb_id", onbId); fd.set("giai_doan", gd); if (chang) fd.set("chang", chang); fd.set("noi_dung", nd); lamViec(async () => { const k = await themNhiemVu(fd); if (!k.loi) { setNd(""); setMo(false); } return k; }); }}>Thêm</button></div>
+  );
+}
+
+/** Áp lộ trình theo vị trí: thêm việc còn thiếu của bộ khớp vị trí (hoặc bộ chọn tay), không xoá việc đã tick xong. */
+function ApLoTrinh({ onbId, bo, lamViec, dang }: { onbId: string; bo: BoChon; lamViec: (f: () => Promise<{ loi?: string }>) => void; dang: boolean }) {
+  const [chon, setChon] = useState(bo.dangDung ?? bo.khop ?? "");
+  const [boKhac, setBoKhac] = useState(false);
+  const [bao, setBao] = useState<string>();
+  if (!bo.ds.length) return null;
+  const tenKhop = bo.ds.find((b) => b.id === bo.khop)?.ten;
+  const tenDung = bo.ds.find((b) => b.id === bo.dangDung)?.ten;
+  return (
+    <div className="mb-5 rounded-nho border border-vien bg-giay-sang p-4">
+      <p className="text-[14px] font-medium text-muc">Áp lộ trình theo vị trí</p>
+      <p className="mt-1 text-[13px] text-muc-3">
+        Vị trí “{bo.viTriGhep ?? "trống"}” {tenKhop ? `khớp bộ “${tenKhop}”.` : "chưa khớp bộ nào, chọn bộ bằng tay."}
+        {tenDung ? ` Đang theo bộ “${tenDung}”.` : " Đang theo mẫu chung."} Chỉ thêm việc còn thiếu, việc đã tick xong luôn giữ.
+      </p>
+      <div className="mt-3 flex flex-wrap items-end gap-3">
+        <div className="min-w-[260px] flex-1"><label className={NHAN_O}>Bộ lộ trình</label><Chon ariaLabel="Bộ lộ trình" giaTri={chon} onDoi={setChon} trong="Chọn bộ" luaChon={bo.ds.map((b) => ({ gia_tri: b.id, nhan: b.ten }))} /></div>
+        <div className="pb-2"><Gat nhan="Bỏ việc chưa làm không thuộc bộ này" onDoi={setBoKhac} /></div>
+        <button type="button" disabled={dang || !chon} className={NUT_CHINH} onClick={() => {
+          if (boKhac && !window.confirm("Bỏ các việc CHƯA tick xong không thuộc bộ này (việc đã xong vẫn giữ)?")) return;
+          const fd = new FormData(); fd.set("onb_id", onbId); fd.set("bo_id", chon); fd.set("bo_viec_khac", boKhac ? "1" : "0");
+          lamViec(async () => { const k = await apLoTrinhTheoViTri(fd); setBao(k.loi ? undefined : `Đã thêm ${k.them ?? 0} việc.`); return k; });
+        }}>{dang ? "Đang áp" : "Áp lộ trình"}</button>
+      </div>
+      {bao && <p role="status" className="mt-2 text-[13px] text-muc-2">{bao}</p>}
+    </div>
   );
 }
 
