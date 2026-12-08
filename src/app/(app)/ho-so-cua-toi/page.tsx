@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { HanhTrinhNhanSu } from "@/components/nhan-su/HanhTrinhNhanSu";
 import { HoSoNhanVien } from "@/components/nhan-su/HoSoNhanVien";
 import { TieuDeTrang } from "@/components/ui/TieuDeTrang";
 import { layNguoiDungDaDuyet } from "@/lib/auth";
@@ -22,6 +23,7 @@ export default async function TrangHoSoCuaToi() {
   return (
     <>
       <TieuDeTrang tieuDe="Hồ sơ của tôi" phu="Điền sơ yếu lý lịch và tải giấy tờ. HCNS xác nhận hoặc yêu cầu bổ sung ngay trên hồ sơ này." />
+      <HanhTrinhNhanSu nhanVienId={du.nhanVien.id} quanTri={nd.vaiTro === "admin" || nd.vaiTro === "ky_thuat"} />
       <HoSoNhanVien du={du} quanTri={nd.vaiTro === "admin" || nd.vaiTro === "ky_thuat"} />
     </>
   );
