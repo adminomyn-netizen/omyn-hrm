@@ -13,7 +13,8 @@ type UngVienDong = {
 type OfferDong = { id: string; ung_vien_id: string | null; ten_ung_vien: string; vi_tri: string; luong_de_xuat: number | null; ngay_gui: string | null; ngay_nhan_viec: string | null; trang_thai: string; loai_hop_dong: string | null };
 type OnbDong = { id: string; nhan_vien_id: string | null; ho_ten: string; vi_tri: string | null; ngay_bat_dau: string; so_ngay_thu_viec: number; tinh_trang: string; ngay_hoan_tat: string | null };
 
-export type PhongVanTomTat = { loai: "Phiếu đánh giá" | "Lịch phỏng vấn"; vong: string; ngay: string; ketQua: string; nhanXet: string | null };
+export type PhongVanTomTat = { loai: "Phiếu đánh giá" | "Lịch phỏng vấn"; vong: string; ngay: string; ketQua: string; nhanXet: string | null; theoTen: boolean };
+type LichDong = { vong: string; thoi_gian: string; ket_qua: string; nhan_xet: string | null; ten_ung_vien?: string | null };
 export type TepCv = { id: string; loai_giay: string; ten_tep: string };
 
 export type HanhTrinh = {
@@ -49,7 +50,7 @@ export async function layHanhTrinh(nhanVienId: string, quanTri: boolean): Promis
   const homNay = homNayVN();
   const thangNay = homNay.slice(0, 7);
   const rong = Promise.resolve({ data: null, error: null });
-  const [nvR, lkR, hsR, onbR, uvR, offerR, hdR, kpiR, coChe] = await Promise.all([
+  const [nvR, lkR, hsR, onbR, uvR, offerR, hdR, kpiR, coChe, lichTenR] = await Promise.all([
     db.from("nhan_vien").select("id, ho_ten, email, chuc_danh, trang_thai, ngay_vao_lam").eq("id", nhanVienId).maybeSingle(),
     quanTri ? db.from("nhan_vien").select("ung_vien_id").eq("id", nhanVienId).maybeSingle() : rong,
     quanTri ? db.from("ho_so_ca_nhan").select("dien_thoai").eq("nhan_vien_id", nhanVienId).maybeSingle() : rong,
@@ -59,6 +60,8 @@ export async function layHanhTrinh(nhanVienId: string, quanTri: boolean): Promis
     quanTri ? db.from("hop_dong_lao_dong").select("id, loai, so_hop_dong, lan, tu_ngay, den_ngay, trang_thai, nhan_vien_id").eq("nhan_vien_id", nhanVienId).order("tu_ngay", { ascending: false }) : rong,
     db.from("kpi_cham_thang").select("nhom_id, thang, ty_le, ty_trong").eq("nhan_vien_id", nhanVienId).order("thang", { ascending: false }).limit(300),
     docCoChe(),
+    // Lịch phỏng vấn nhập tay chưa gắn ứng viên: khớp theo họ tên.
+    quanTri ? db.from("lich_phong_van").select("vong, thoi_gian, ket_qua, nhan_xet, ten_ung_vien").is("ung_vien_id", null).order("thoi_gian", { ascending: false }).limit(2000) : rong,
   ]);
   const nv = nvR.data as { id: string; ho_ten: string; email: string | null; chuc_danh: string | null; trang_thai: string; ngay_vao_lam: string | null } | null;
   if (!nv) return null;
@@ -88,9 +91,11 @@ export async function layHanhTrinh(nhanVienId: string, quanTri: boolean): Promis
     onb && quanTri ? db.from("danh_gia_thu_viec").select("moc, ket_qua").eq("onb_id", onb.id).order("tao_luc", { ascending: false }).limit(1) : rong,
   ]);
 
+  const tuLich = (l: LichDong, theoTen: boolean): PhongVanTomTat => ({ loai: "Lịch phỏng vấn", vong: l.vong, ngay: new Date(l.thoi_gian).toLocaleDateString("sv-SE", { timeZone: "Asia/Ho_Chi_Minh" }), ketQua: l.ket_qua, nhanXet: l.nhan_xet, theoTen });
   const phongVan: PhongVanTomTat[] = [
-    ...((pvR.data ?? []) as { vong: string; ngay: string; ket_luan: string; nhan_xet: string | null }[]).map((p) => ({ loai: "Phiếu đánh giá" as const, vong: p.vong, ngay: p.ngay, ketQua: p.ket_luan, nhanXet: p.nhan_xet })),
-    ...((lichR.data ?? []) as { vong: string; thoi_gian: string; ket_qua: string; nhan_xet: string | null }[]).map((l) => ({ loai: "Lịch phỏng vấn" as const, vong: l.vong, ngay: new Date(l.thoi_gian).toLocaleDateString("sv-SE", { timeZone: "Asia/Ho_Chi_Minh" }), ketQua: l.ket_qua, nhanXet: l.nhan_xet })),
+    ...((pvR.data ?? []) as { vong: string; ngay: string; ket_luan: string; nhan_xet: string | null }[]).map((p) => ({ loai: "Phiếu đánh giá" as const, vong: p.vong, ngay: p.ngay, ketQua: p.ket_luan, nhanXet: p.nhan_xet, theoTen: false })),
+    ...((lichR.data ?? []) as LichDong[]).map((l) => tuLich(l, false)),
+    ...((lichTenR.data ?? []) as LichDong[]).filter((l) => chuanTen(l.ten_ung_vien) === ten).map((l) => tuLich(l, true)),
   ].sort((a, b) => b.ngay.localeCompare(a.ngay));
 
   const dg = ((dgR.data ?? []) as { moc: string; ket_qua: string }[])[0];

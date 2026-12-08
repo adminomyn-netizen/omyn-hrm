@@ -42,7 +42,7 @@ function BuocCv({ td, nvId }: { td: NonNullable<HanhTrinh["tuyenDung"]>; nvId: s
       lienKet={uv ? <Link href={`/tuyen-dung?tab=tin&tin=${uv.tin_tuyen_dung_id}`} className={NUT_CHU}>Mở ở Tuyển dụng</Link> : undefined}
     >
       {!td.daCoCotLienKet ? (
-        <Trong>Cần chạy migration 0095 để gắn hồ sơ với ứng viên.</Trong>
+        <Trong>Chức năng gắn ứng viên đang chờ cập nhật cơ sở dữ liệu.</Trong>
       ) : uv ? (
         <>
           <Dong nhan="Ứng viên">{uv.ho_ten}{uv.vi_tri ? ` · ${uv.vi_tri}` : ""}</Dong>
@@ -72,10 +72,10 @@ function BuocPhongVan({ td }: { td: NonNullable<HanhTrinh["tuyenDung"]> }) {
       trangThai={moi ? <NhanTrangThai>{moi.ketQua}</NhanTrangThai> : <NhanTrangThai>Chưa có</NhanTrangThai>}
       lienKet={uv ? <Link href={`/tuyen-dung?tab=tin&tin=${uv.tin_tuyen_dung_id}`} className={NUT_CHU}>{td.phongVan.length ? "Xem phiếu phỏng vấn" : "Tạo phiếu phỏng vấn"}</Link> : <Link href="/hr/lich-phong-van" className={NUT_CHU}>Lịch phỏng vấn</Link>}
     >
-      {!uv ? <Trong>Gắn ứng viên ở mục CV để thấy các buổi phỏng vấn.</Trong> : td.phongVan.length === 0 ? <Trong>Chưa có phiếu hay lịch phỏng vấn nào.</Trong> : (
+      {td.phongVan.length === 0 ? <Trong>{uv ? "Chưa có phiếu hay lịch phỏng vấn nào." : "Gắn ứng viên ở mục CV để thấy phiếu phỏng vấn."}</Trong> : (
         <ul className="space-y-1">
           {td.phongVan.slice(0, 4).map((p, i) => (
-            <li key={i} className="flex flex-wrap items-center gap-x-1.5"><span className="font-medium text-muc">{p.vong}</span><span className="text-muc-3">· {ngayVN(p.ngay)} · {p.loai === "Phiếu đánh giá" ? "phiếu" : "lịch"} ·</span><span>{p.ketQua}</span></li>
+            <li key={i} className="flex flex-wrap items-center gap-x-1.5"><span className="font-medium text-muc">{p.vong}</span><span className="text-muc-3">· {ngayVN(p.ngay)} · {p.loai === "Phiếu đánh giá" ? "phiếu" : "lịch"} ·</span><span>{p.ketQua}</span>{p.theoTen && <TheoTen />}</li>
           ))}
           {td.phongVan.length > 4 && <li className="text-muc-3">và {td.phongVan.length - 4} buổi khác</li>}
         </ul>
