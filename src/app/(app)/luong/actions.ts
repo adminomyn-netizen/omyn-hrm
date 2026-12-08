@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { guiChoNguoiDung } from "@/lib/push";
 import { congChuanTheoKy, type ThamSo } from "@/lib/luong/tinh-luong";
 import { layBangCongThang } from "@/lib/bang-cong";
+import { tongGiamTruThang } from "@/lib/vi-pham";
 import { tongGioTheoLoai } from "@/lib/tang-ca";
 import { dbHr } from "@/lib/hr-db";
 import { buocKeTiep, duocDatKhauTru10, duocDuyetLuong } from "@/lib/luong/nguoi-duyet";
@@ -131,6 +132,7 @@ export async function lapBangLuong(fd: FormData): Promise<KetQuaLuong> {
     layBangCongThang(ky.nam, ky.thang),
   ]);
   const congTheoNguoi = new Map(cc.dong.map((d) => [d.nhanVienId, d.tong]));
+  const giamTru = await tongGiamTruThang(ky.nam, ky.thang);
   // Giờ tăng ca đã xác nhận và thưởng/hoa hồng trong tháng của kỳ lương: đổ thẳng vào dòng lương (không nhập hai lần).
   const dauThang = `${ky.nam}-${String(ky.thang).padStart(2, "0")}-01`;
   const dauThangSau = ky.thang === 12 ? `${ky.nam + 1}-01-01` : `${ky.nam}-${String(ky.thang + 1).padStart(2, "0")}-01`;
@@ -157,7 +159,7 @@ export async function lapBangLuong(fd: FormData): Promise<KetQuaLuong> {
       thieu.push(n.ho_ten);
       continue;
     }
-    const congChuan = congChuanTheoKy(t.kieu_cong as "van_phong" | "van_hanh", ky.nam, ky.thang, p.t7_nghi_moi_thang ?? 2);
+    const congChuan = congChuanTheoKy(t.kieu_cong as "van_phong" | "van_hanh", ky.nam, ky.thang, p.t7_nghi_moi_thang ?? 2, cc.thu7Lam ? cc.thu7Lam.length : null);
     const gioOt = tongGioTheoLoai(tcTheo.get(n.id) ?? []);
     const thuong = thTheo.get(n.id) ?? { hoaHong: 0, thuongKhac: 0 };
     // Công hưởng và ngày làm lấy từ bảng công tháng (X, N, CT, P, L…): cùng một hàm với bảng chấm công nên không lệch nhau.
@@ -167,7 +169,7 @@ export async function lapBangLuong(fd: FormData): Promise<KetQuaLuong> {
     const dong: Dong = {
       luong_thoa_thuan: Number(t.luong_thoa_thuan), ty_le_kpi: t.ty_le_kpi, thu_viec: n.trang_thai === "Thử việc", cong_chuan: congChuan, cong_huong: congHuong, ngay_lam: ngayCham,
       ty_le_ht_kpi: 100, phu_cap: Number(t.phu_cap), phu_cap_mien_thue: t.phu_cap_mien_thue, an_ca: t.an_ca, dong_bh: t.dong_bh, khau_tru_10: t.khau_tru_10, so_nguoi_phu_thuoc: t.so_nguoi_phu_thuoc,
-      gio_ot_thuong: gioOt.thuong, gio_ot_nghi_tuan: gioOt.nghiTuan, gio_ot_le: gioOt.le, hoa_hong: thuong.hoaHong, thuong_khac: thuong.thuongKhac, khau_tru_khac: 0,
+      gio_ot_thuong: gioOt.thuong, gio_ot_nghi_tuan: gioOt.nghiTuan, gio_ot_le: gioOt.le, hoa_hong: thuong.hoaHong, thuong_khac: thuong.thuongKhac, khau_tru_khac: 0, giam_tru_kpi: giamTru.get(n.id) ?? 0,
     };
     moi.push({ ky_luong_id: kyId, nhan_vien_id: n.id, kieu_cong: t.kieu_cong, ...dong, ...cotKetQua(tuDong(dong), p) });
   }

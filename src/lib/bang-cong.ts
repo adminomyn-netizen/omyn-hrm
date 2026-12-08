@@ -1,5 +1,6 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { dbHr } from "@/lib/hr-db";
 import { khongCanChamCong } from "@/lib/chuc-danh";
 import { layUserIdKyThuat, ngayHomNayHCM } from "@/lib/data";
 import { congConThieu, congMotNgay, lechGioMotNgay, ngayIso, soNgayCuaThang, tongHopCong, type DonDaDuyet, type LechGio, type OCong, type TongHopCong } from "@/lib/cong";
@@ -37,6 +38,13 @@ async function docHet<T>(lay: (tu: number, den: number) => PromiseLike<{ data: T
   }
 }
 
+/** Các thứ Bảy khối văn phòng đi làm trong tháng (YYYY-MM-DD). null = tháng chưa có lịch (giữ cách cũ: trừ cố định số thứ Bảy nghỉ trong công chuẩn, ô thứ Bảy vẫn tính như ngày làm). */
+export async function layThu7Lam(nam: number, thang: number): Promise<string[] | null> {
+  const { data, error } = await dbHr().from("lich_thu7_thang").select("ngay_lam").eq("nam", nam).eq("thang", thang).maybeSingle();
+  if (error || !data) return null;
+  return ((data as { ngay_lam: string[] | null }).ngay_lam ?? []).slice().sort();
+}
+
 export async function layNgayLe(nam?: number): Promise<NgayLe[]> {
   let q = createAdminClient().from("ngay_le").select("ngay, ten").order("ngay");
   if (nam) q = q.gte("ngay", `${nam}-01-01`).lte("ngay", `${nam}-12-31`);
@@ -47,14 +55,14 @@ export async function layNgayLe(nam?: number): Promise<NgayLe[]> {
 
 /** Bảng công của MỌI nhân viên còn làm trong tháng: mã công từng ngày + tổng hợp.
  * Cùng hàm `congMotNgay` với lập bảng lương, nên bảng công và bảng lương không thể lệch nhau. */
-export async function layBangCongThang(nam: number, thang: number): Promise<{ dong: DongBangCong[]; ngayLe: NgayLe[]; soNgay: number; homNay: string }> {
+export async function layBangCongThang(nam: number, thang: number): Promise<{ dong: DongBangCong[]; ngayLe: NgayLe[]; soNgay: number; homNay: string; thu7Lam: string[] | null }> {
   const db = createAdminClient();
   const soNgay = soNgayCuaThang(nam, thang);
   const tu = ngayIso(nam, thang, 1);
   const den = ngayIso(nam, thang, soNgay);
   const homNay = ngayHomNayHCM();
 
-  const [nv, cc, don, le, kyThuat] = await Promise.all([
+  const [nv, cc, don, le, kyThuat, thu7Lam, tt] = await Promise.all([
     db.from("nhan_vien").select("id, ho_ten, ma_nhan_vien, chuc_danh, user_id, ngay_vao_lam, quyen_giam_doc, khoi(ten)").neq("trang_thai", "Đã nghỉ").order("ho_ten"),
     docHet((a, b) => db.from("cham_cong").select("nhan_vien_id, ngay, gio_vao, gio_ra").gte("ngay", tu).lte("ngay", den).order("ngay").range(a, b)),
     docHet((a, b) =>
@@ -62,7 +70,11 @@ export async function layBangCongThang(nam: number, thang: number): Promise<{ do
     ),
     layNgayLe(nam),
     layUserIdKyThuat(),
+    layThu7Lam(nam, thang),
+    db.from("luong_thoa_thuan").select("nhan_vien_id, kieu_cong"),
   ]);
+  const kieuCong = new Map((tt.data ?? []).map((t) => [t.nhan_vien_id, t.kieu_cong]));
+  const t7Lam = thu7Lam ? new Set(thu7Lam) : null;
   if (nv.error) throw new Error(nv.error.message);
 
   const lePhan = new Set(le.map((l) => l.ngay));
@@ -81,7 +93,9 @@ export async function layBangCongThang(nam: number, thang: number): Promise<{ do
     const dn = donTheoNguoi.get(n.id) ?? [];
     const o = Array.from({ length: soNgay }, (_, i) => {
       const ngay = ngayIso(nam, thang, i + 1);
-      return congMotNgay({ ngay, homNay, laNgayLe: lePhan.has(ngay), coChamCong: co.has(ngay), mienChamCong: mien, ngayVaoLam: n.ngay_vao_lam, don: dn });
+      // Thứ Bảy nghỉ của khối văn phòng: chỉ khi tháng đã có lịch và người đó tính công kiểu văn phòng. Thứ Bảy nghỉ mà vẫn chấm công thì vẫn ghi công (làm thêm do quản lý duyệt riêng).
+      const nghiTuan = !!t7Lam && kieuCong.get(n.id) === "van_phong" && new Date(`${ngay}T00:00:00Z`).getUTCDay() === 6 && !t7Lam.has(ngay) && !co.has(ngay);
+      return congMotNgay({ ngay, homNay, laNgayLe: lePhan.has(ngay), coChamCong: co.has(ngay), mienChamCong: mien, ngayVaoLam: n.ngay_vao_lam, don: dn, nghiTuan });
     });
     const gio = gioTheoNguoi.get(n.id);
     const lech = o.map((c, i) => (mien ? null : lechGioMotNgay(c, gio?.get(ngayIso(nam, thang, i + 1)), ngayIso(nam, thang, i + 1), homNay, dn)));
@@ -91,5 +105,5 @@ export async function layBangCongThang(nam: number, thang: number): Promise<{ do
       soMuon: lech.filter((l) => l?.muon && !l.muonCoDon).length, soSom: lech.filter((l) => l?.som && !l.somCoDon).length, ngayTinhCong, thieuCong: thieu,
     };
   });
-  return { dong, ngayLe: le, soNgay, homNay };
+  return { dong, ngayLe: le, soNgay, homNay, thu7Lam };
 }

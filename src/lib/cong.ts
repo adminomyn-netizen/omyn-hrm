@@ -25,6 +25,8 @@ export type DauVaoCongNgay = {
   coChamCong: boolean;
   /** Người không phải chấm công (Tổng giám đốc, Giám đốc): ngày làm việc đã qua mặc định đủ công. */
   mienChamCong?: boolean;
+  /** Thứ Bảy nghỉ của khối văn phòng (tháng đã có lịch thứ Bảy đi làm và ngày này không nằm trong lịch): ngày nghỉ hằng tuần, không tính công, không phải vắng. */
+  nghiTuan?: boolean;
   /** Ngày vào làm (YYYY-MM-DD); trước ngày này không tính công. */
   ngayVaoLam?: string | null;
   /** Các đơn ĐÃ DUYỆT của người đó có phủ ngày này. */
@@ -40,7 +42,7 @@ const MA_NGHI: Record<(typeof LOAI_NGHI)[number], MaCong> = { "Nghỉ phép năm
  * Thứ tự ưu tiên: Chủ nhật / chưa vào làm / chưa tới ngày → nghỉ lễ → nghỉ chế độ → nghỉ cả ngày → nghỉ nửa ngày → công tác → remote/ngoài công ty → có chấm công → vắng. */
 export function congMotNgay(v: DauVaoCongNgay): OCong {
   const thu = new Date(`${v.ngay}T00:00:00Z`).getUTCDay();
-  if (thu === 0) return KHONG;
+  if (thu === 0 || v.nghiTuan) return KHONG;
   if (v.ngayVaoLam && v.ngay < v.ngayVaoLam) return KHONG;
   if (v.laNgayLe) return { ma: "L", cong: 1, congLam: 0, ghiChu: "Nghỉ lễ" };
   if (v.ngay > v.homNay) return KHONG;

@@ -991,6 +991,15 @@ const menuGoc: MucMenu[] = [
     moTa: "Các hạn báo cáo cơ quan nhà nước; nhập hạn thì hiện trên Lịch nhân sự và nhắc HCNS.",
   },
   {
+    ten: "Giảm thưởng vi phạm",
+    duong_dan: "/vi-pham",
+    nhom: "Nhân sự",
+    phan: 7,
+    icon: CalendarDays,
+    chiVaiTro: CHI_QUAN_LY,
+    moTa: "Lỗi đi muộn, về sớm, quên chấm công (tự đề xuất từ chấm công) và lỗi khác theo Quy chế khen thưởng và xử lý vi phạm; trừ vào Lương KPI.",
+  },
+  {
     ten: "Quỹ phép",
     duong_dan: "/quy-phep",
     nhom: "Nhân sự",

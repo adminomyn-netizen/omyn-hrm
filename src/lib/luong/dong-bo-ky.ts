@@ -2,16 +2,17 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { congChuanTheoKy, tinhLuong, type DauVaoLuong, type ThamSo } from "@/lib/luong/tinh-luong";
 import { layBangCongThang } from "@/lib/bang-cong";
+import { tongGiamTruThang } from "@/lib/vi-pham";
 
 export type Dong = {
   luong_thoa_thuan: number; ty_le_kpi: number; thu_viec: boolean; khau_tru_10?: boolean; cong_thu_viec?: number | string | null; cong_chuan: number; cong_huong: number; ngay_lam: number; ty_le_ht_kpi: number;
   phu_cap: number; phu_cap_mien_thue: boolean; an_ca: boolean; dong_bh: boolean; so_nguoi_phu_thuoc: number;
-  gio_ot_thuong: number; gio_ot_nghi_tuan: number; gio_ot_le: number; hoa_hong: number; thuong_khac: number; khau_tru_khac: number;
+  gio_ot_thuong: number; gio_ot_nghi_tuan: number; gio_ot_le: number; hoa_hong: number; thuong_khac: number; khau_tru_khac: number; giam_tru_kpi?: number | string | null;
 };
 export const tuDong = (d: Dong): DauVaoLuong => ({
   luongThoaThuan: Number(d.luong_thoa_thuan), tyLeKpi: d.ty_le_kpi, thuViec: d.thu_viec, khauTru10: !!d.khau_tru_10, congThuViec: d.cong_thu_viec == null ? null : Number(d.cong_thu_viec), congChuan: Number(d.cong_chuan), congHuong: Number(d.cong_huong), ngayLam: Number(d.ngay_lam),
   tyLeHtKpi: d.ty_le_ht_kpi, phuCap: Number(d.phu_cap), phuCapMienThue: d.phu_cap_mien_thue, anCa: d.an_ca, dongBh: d.dong_bh, soNguoiPhuThuoc: d.so_nguoi_phu_thuoc,
-  gioOtThuong: Number(d.gio_ot_thuong), gioOtNghiTuan: Number(d.gio_ot_nghi_tuan), gioOtLe: Number(d.gio_ot_le), hoaHong: Number(d.hoa_hong), thuongKhac: Number(d.thuong_khac), khauTruKhac: Number(d.khau_tru_khac),
+  gioOtThuong: Number(d.gio_ot_thuong), gioOtNghiTuan: Number(d.gio_ot_nghi_tuan), gioOtLe: Number(d.gio_ot_le), hoaHong: Number(d.hoa_hong), thuongKhac: Number(d.thuong_khac), khauTruKhac: Number(d.khau_tru_khac), giamTruKpi: Number(d.giam_tru_kpi ?? 0),
 });
 export const cotKetQua = (v: DauVaoLuong, p: ThamSo) => {
   const r = tinhLuong(v, p);
@@ -38,6 +39,8 @@ export async function dongBoKyTuHoSo(kyId: string, p: ThamSo, ep = false): Promi
   if (data.length === 0) return { tong: 0, doi: 0 };
   const cc = ky.nam && ky.thang ? await layBangCongThang(ky.nam, ky.thang) : null;
   const congTheoNguoi = new Map((cc?.dong ?? []).map((x) => [x.nhanVienId, x.tong]));
+  // Giảm thưởng vi phạm đã xác nhận trong tháng (chỉ có từ 12/2026; kỳ cũ = 0 nên không đổi).
+  const giamTru = ky.nam && ky.thang ? await tongGiamTruThang(ky.nam, ky.thang) : new Map<string, number>();
   const nvMap = new Map((nv.data ?? []).map((n) => [n.id, n.trang_thai]));
   const ttMap = new Map((tt.data ?? []).map((t) => [t.nhan_vien_id, t]));
   let doi = 0;
@@ -51,8 +54,9 @@ export async function dongBoKyTuHoSo(kyId: string, p: ThamSo, ep = false): Promi
         dong_bh: t.dong_bh, so_nguoi_phu_thuoc: t.so_nguoi_phu_thuoc, kieu_cong: t.kieu_cong, khau_tru_10: t.khau_tru_10,
       });
     }
+    moiHoSo.giam_tru_kpi = giamTru.get(d.nhan_vien_id) ?? 0;
     if (ky.nam && ky.thang) {
-      const congChuan = congChuanTheoKy((t?.kieu_cong ?? d.kieu_cong) as "van_phong" | "van_hanh", ky.nam, ky.thang, p.t7_nghi_moi_thang ?? 2);
+      const congChuan = congChuanTheoKy((t?.kieu_cong ?? d.kieu_cong) as "van_phong" | "van_hanh", ky.nam, ky.thang, p.t7_nghi_moi_thang ?? 2, cc?.thu7Lam ? cc.thu7Lam.length : null);
       moiHoSo.cong_chuan = congChuan;
       // Công chuẩn đổi thì công cũ có thể đã bị cắt ở mức cũ (vd 24): lấy lại từ bảng công. Công chuẩn không đổi thì giữ số đã nhập tay.
       const tong = congTheoNguoi.get(d.nhan_vien_id);

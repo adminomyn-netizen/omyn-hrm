@@ -31,6 +31,8 @@ export type DauVaoLuong = {
   hoaHong: number;
   thuongKhac: number;
   khauTruKhac: number;
+  /** Tổng giảm thưởng vi phạm đã xác nhận trong tháng (Quy chế khen thưởng và xử lý vi phạm Omyn, từ 12/2026): trừ vào Lương KPI, Lương KPI thấp nhất bằng 0. */
+  giamTruKpi?: number;
 };
 
 export type KetQuaLuong = {
@@ -47,6 +49,8 @@ export type KetQuaLuong = {
   thuNhapTinhThue: number;
   thueTncn: number;
   thucLinh: number;
+  /** Phần giảm thưởng vi phạm thực trừ được vào Lương KPI (≤ Lương KPI của tháng). */
+  giamTruKpiThuc?: number;
   bhCty: number;
 };
 
@@ -102,15 +106,15 @@ export function chiTietBacThue(thuNhap: number, p: ThamSo): BacThue[] {
 function tinhLuongTach(v: DauVaoLuong, p: ThamSo, nuaTv: number, nuaCt: number): KetQuaLuong {
   const nuaHuong = nuaTv + nuaCt;
   const tv = tinhMotMuc(
-    { ...v, thuViec: true, congThuViec: null, tyLeKpi: 0, congHuong: nuaTv / 2, ngayLam: 0, anCa: false, phuCap: 0, gioOtThuong: 0, gioOtNghiTuan: 0, gioOtLe: 0, hoaHong: 0, thuongKhac: 0, khauTruKhac: 0, dongBh: false },
+    { ...v, thuViec: true, congThuViec: null, tyLeKpi: 0, giamTruKpi: 0, congHuong: nuaTv / 2, ngayLam: 0, anCa: false, phuCap: 0, gioOtThuong: 0, gioOtNghiTuan: 0, gioOtLe: 0, hoaHong: 0, thuongKhac: 0, khauTruKhac: 0, dongBh: false },
     p,
   );
   const ct = tinhMotMuc({ ...v, thuViec: false, congThuViec: null, congHuong: nuaCt / 2, congTinhPhuCap: nuaHuong / 2, kpiTheoCong: true, dongBh: false }, p);
-  const cong = (k: keyof KetQuaLuong) => tv[k] + ct[k];
+  const cong = (k: Exclude<keyof KetQuaLuong, "giamTruKpiThuc">) => tv[k] + ct[k];
   return {
     luongChucDanh: cong("luongChucDanh"), luongKpi: cong("luongKpi"), phuCapThuc: cong("phuCapThuc"), tienAn: cong("tienAn"), tienOt: cong("tienOt"), tongThuNhap: cong("tongThuNhap"),
     bhXh: 0, bhYt: 0, bhTn: 0, giamTru: ct.giamTru, thuNhapTinhThue: cong("thuNhapTinhThue"), thueTncn: cong("thueTncn"),
-    thucLinh: cong("thucLinh"), bhCty: 0,
+    thucLinh: cong("thucLinh"), bhCty: 0, giamTruKpiThuc: ct.giamTruKpiThuc ?? 0,
   };
 }
 
@@ -137,7 +141,9 @@ function tinhMotMuc(v: DauVaoLuong, p: ThamSo): KetQuaLuong {
   // 2) Các khoản thu nhập
   const luongChucDanh = chiaTron(lcd, nuaHuong, nuaChuan);
   const luongKpiDay = chiaTron(kpiNen, Math.min(Math.max(0, v.tyLeHtKpi), 120), 100);
-  const luongKpi = v.kpiTheoCong ? chiaTron(luongKpiDay, nuaHuong, nuaChuan) : luongKpiDay;
+  const luongKpiTruoc = v.kpiTheoCong ? chiaTron(luongKpiDay, nuaHuong, nuaChuan) : luongKpiDay;
+  const giamTruKpiThuc = Math.min(luongKpiTruoc, Math.max(0, Math.round(v.giamTruKpi ?? 0)));
+  const luongKpi = luongKpiTruoc - giamTruKpiThuc;
   const phuCapThuc = chiaTron(v.phuCap, v.congTinhPhuCap === undefined ? nuaHuong : Math.min(Math.max(0, nua(v.congTinhPhuCap)), nuaChuan), nuaChuan);
   const tienAn = v.anCa ? chiaTron(p.tien_an_ngay, nua(v.ngayLam), 2) : 0;
 
@@ -185,16 +191,22 @@ function tinhMotMuc(v: DauVaoLuong, p: ThamSo): KetQuaLuong {
   }
 
   const thucLinh = tongThuNhap - bhNld - thueTncn - v.khauTruKhac;
-  return { luongChucDanh, luongKpi, phuCapThuc, tienAn, tienOt, tongThuNhap, bhXh, bhYt, bhTn, giamTru, thuNhapTinhThue, thueTncn, thucLinh, bhCty };
+  return { luongChucDanh, luongKpi, phuCapThuc, tienAn, tienOt, tongThuNhap, bhXh, bhYt, bhTn, giamTru, thuNhapTinhThue, thueTncn, thucLinh, bhCty, giamTruKpiThuc };
 }
 
 /** Công chuẩn của một tháng, KHÔNG đặt cứng (chị Phượng + anh Nam 05/11): số ngày trong tháng trừ các Chủ nhật; riêng khối văn phòng trừ thêm số thứ Bảy nghỉ mỗi tháng (`t7Nghi`, tham số `t7_nghi_moi_thang`, hiện 2).
  *  Ví dụ T10/2026 văn phòng = 31 − 4 Chủ nhật − 2 thứ Bảy = 25. Khối vận hành làm cả thứ Bảy nên chỉ trừ Chủ nhật. */
-export function congChuanTheoKy(kieu: "van_phong" | "van_hanh", nam: number, thang: number, t7Nghi = 0): number {
+export function congChuanTheoKy(kieu: "van_phong" | "van_hanh", nam: number, thang: number, t7Nghi = 0, soT7Lam: number | null = null): number {
   const soNgay = new Date(Date.UTC(nam, thang, 0)).getUTCDate();
-  let chuNhat = 0;
-  for (let d = 1; d <= soNgay; d++) if (new Date(Date.UTC(nam, thang - 1, d)).getUTCDay() === 0) chuNhat++;
-  return Math.max(1, soNgay - chuNhat - (kieu === "van_phong" ? Math.max(0, Math.round(t7Nghi)) : 0));
+  let chuNhat = 0, thu7 = 0;
+  for (let d = 1; d <= soNgay; d++) {
+    const t = new Date(Date.UTC(nam, thang - 1, d)).getUTCDay();
+    if (t === 0) chuNhat++;
+    if (t === 6) thu7++;
+  }
+  // Từ 12/2026 (Quy chế lương Omyn Điều 3): văn phòng = thứ Hai–thứ Sáu + số thứ Bảy được bố trí đi làm (Nhân sự tick theo tháng). Tháng chưa tick: trừ cố định `t7Nghi`.
+  const t7NghiThang = soT7Lam == null ? Math.max(0, Math.round(t7Nghi)) : Math.max(0, thu7 - Math.min(thu7, Math.max(0, Math.round(soT7Lam))));
+  return Math.max(1, soNgay - chuNhat - (kieu === "van_phong" ? t7NghiThang : 0));
 }
 
 /** Tham số mặc định (bản trong migration 0006) — dùng cho test và khi chưa đọc được từ database. */

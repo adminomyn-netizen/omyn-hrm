@@ -8,7 +8,7 @@ import { Hop } from "@/components/ui/Hop";
 import { NgayChon } from "@/components/ui/NgayChon";
 import { TieuDeTrang } from "@/components/ui/TieuDeTrang";
 import { NHAN_O, NUT_CHINH, NUT_CHU_NGUY, NUT_PHU, O_NHAP } from "@/components/ui/dinh-dang";
-import { themNgayLe, xoaNgayLe } from "@/app/(app)/bang-cong/actions";
+import { luuThu7Lam, themNgayLe, xoaNgayLe } from "@/app/(app)/bang-cong/actions";
 import { CHU_THICH_CONG, ngayIso, type MaCong } from "@/lib/cong";
 import type { DongBangCong, NgayLe } from "@/lib/bang-cong";
 
@@ -35,8 +35,29 @@ const MAU_LECH_DO = "bg-loi-nen text-loi font-semibold ring-2 ring-loi";
 const MAU_LECH_DA_DON = "bg-canh-bao-nen text-canh-bao ring-1 ring-canh-bao";
 
 /** Bảng chấm công tháng: mỗi nhân viên một dòng, mỗi ngày một ô mã công (X, N, CT, P, L, O, KP, CĐ, V), cột tổng và công hưởng lương. */
-export function BangCongThang({ nam, thang, hienTai, dong, ngayLe, soNgay, homNay }: { nam: number; thang: number; hienTai: { nam: number; thang: number }; dong: DongBangCong[]; ngayLe: NgayLe[]; soNgay: number; homNay: string }) {
+export function BangCongThang({ nam, thang, hienTai, dong, ngayLe, soNgay, homNay, thu7Lam }: { nam: number; thang: number; hienTai: { nam: number; thang: number }; dong: DongBangCong[]; ngayLe: NgayLe[]; soNgay: number; homNay: string; thu7Lam: string[] | null }) {
   const router = useRouter();
+  const [hopT7, setHopT7] = useState(false);
+  const [t7Chon, setT7Chon] = useState<string[]>([]);
+  const moT7 = () => {
+    setT7Chon(thu7Lam ?? []);
+    setLoi(undefined);
+    setHopT7(true);
+  };
+  const luuT7 = (xoa: boolean) => {
+    const fd = new FormData();
+    fd.set("nam", String(nam));
+    fd.set("thang", String(thang));
+    if (xoa) fd.set("xoa", "1");
+    else t7Chon.forEach((d) => fd.append("ngay", d));
+    startXuLy(async () => {
+      const kq = await luuThu7Lam(fd);
+      if (kq.loi) return setLoi(kq.loi);
+      setLoi(undefined);
+      setHopT7(false);
+      router.refresh();
+    });
+  };
   const [hop, setHop] = useState(false);
   const [loi, setLoi] = useState<string | undefined>();
   const [ngayMoi, setNgayMoi] = useState("");
@@ -89,6 +110,7 @@ export function BangCongThang({ nam, thang, hienTai, dong, ngayLe, soNgay, homNa
     <div className="space-y-6">
       <TieuDeTrang tieuDe="Bảng công tháng" phu={`Tháng ${thang}/${nam} · ${dong.length} nhân viên · mã công từng ngày và công hưởng lương`}>
         <a href={`/api/xuat/bang-cong?nam=${nam}&thang=${thang}`} download className={`${NUT_PHU} inline-flex items-center`}>Xuất Excel</a>
+        <button type="button" className={NUT_PHU} onClick={moT7}>Thứ Bảy văn phòng</button>
         <button type="button" className={NUT_PHU} onClick={() => setHop(true)}>Ngày lễ</button>
       </TieuDeTrang>
 
@@ -115,7 +137,7 @@ export function BangCongThang({ nam, thang, hienTai, dong, ngayLe, soNgay, homNa
           <li><span className={`mr-2 inline-flex h-6 min-w-8 items-center justify-center rounded-tag px-1.5 text-[12px] ${MAU_LECH_DA_DON}`}>X</span>Lệch giờ nhưng đã có đơn đã duyệt (vẫn ghi nhận, không tính vi phạm).</li>
           <li><span className="mr-2 inline-flex h-6 min-w-8 items-center justify-center rounded-tag bg-loi-nen px-1.5 text-[12px] font-semibold text-loi">21</span>Ô Công hưởng đỏ: công hưởng lương ít hơn số ngày tính công (thiếu bao nhiêu ghi bên dưới).</li>
         </ul>
-        <p className="mt-3 text-[13px] text-muc-3">Chủ nhật không tính (công ty làm thứ Hai đến thứ Bảy). Người miễn chấm công (Giám đốc và người được giữ quyền giám đốc) mặc định đủ công các ngày làm việc đã qua. Cùng bộ quy tắc này được dùng khi lập bảng lương.</p>
+        <p className="mt-3 text-[13px] text-muc-3">Chủ nhật không tính. Khối văn phòng: thứ Bảy không nằm trong lịch “Thứ Bảy văn phòng” của tháng là ngày nghỉ (ô trống). Người miễn chấm công (Giám đốc và người được giữ quyền giám đốc) mặc định đủ công các ngày làm việc đã qua. Cùng bộ quy tắc này được dùng khi lập bảng lương.</p>
       </details>
 
       <div className="overflow-x-auto rounded-the border border-vien">
@@ -160,6 +182,29 @@ export function BangCongThang({ nam, thang, hienTai, dong, ngayLe, soNgay, homNa
         </table>
         {dong.length === 0 && <p className="chu-tieu-de py-12 text-center text-[22px] text-muc-3">Chưa có nhân viên nào đang làm.</p>}
       </div>
+
+      <Hop mo={hopT7} dong={() => setHopT7(false)} tieuDe={`Thứ Bảy văn phòng đi làm · tháng ${thang}/${nam}`} moTa="Khối văn phòng làm thứ Hai đến thứ Sáu và thứ Bảy cách tuần. Tick những thứ Bảy đi làm: công chuẩn văn phòng = thứ Hai–thứ Sáu + số thứ Bảy đã tick; thứ Bảy không tick là ngày nghỉ, không tính vắng. Khối vận hành không đổi (làm cả thứ Bảy).">
+        <div className="space-y-4">
+          <p className="text-[13px] text-muc-2">{thu7Lam ? `Đã lưu ${thu7Lam.length} thứ Bảy đi làm.` : "Tháng này chưa có lịch: đang trừ cố định 2 thứ Bảy nghỉ trong công chuẩn văn phòng."}</p>
+          <ul className="divide-y divide-vien rounded-nho border border-vien text-[14px]">
+            {ngay.filter((n) => n.thu === 6).map((n) => (
+              <li key={n.iso}>
+                <label className="flex cursor-pointer items-center gap-3 px-3 py-2.5">
+                  <input type="checkbox" className="h-4 w-4 accent-nhan" checked={t7Chon.includes(n.iso)} onChange={(e) => setT7Chon((c) => (e.target.checked ? [...c, n.iso] : c.filter((x) => x !== n.iso)))} />
+                  <span className="tabular-nums text-muc">Thứ Bảy {ngayVN(n.iso)}</span>
+                  {leTrongThang.has(n.iso) && <span className="text-[12px] text-loi">ngày lễ</span>}
+                </label>
+              </li>
+            ))}
+          </ul>
+          {loi && <div role="alert" className="rounded-nho bg-loi-nen px-3 py-2.5 text-[14px] text-loi">{loi}</div>}
+          <div className="flex flex-wrap justify-end gap-2 border-t border-vien pt-4">
+            {thu7Lam && <button type="button" className={NUT_CHU_NGUY} disabled={dangXuLy} onClick={() => luuT7(true)}>Bỏ lịch tháng này</button>}
+            <button type="button" className={NUT_PHU} onClick={() => setHopT7(false)}>Đóng</button>
+            <button type="button" className={NUT_CHINH} disabled={dangXuLy} onClick={() => luuT7(false)}>{dangXuLy ? "Đang lưu" : `Lưu ${t7Chon.length} thứ Bảy đi làm`}</button>
+          </div>
+        </div>
+      </Hop>
 
       <Hop mo={hop} dong={dongHop} tieuDe="Ngày nghỉ lễ" moTa="Ngày lễ ghi mã L và được tính đủ công. Tết Nguyên đán, Giỗ Tổ và ngày nghỉ bù cần nhập theo thông báo của Nhà nước.">
         <div className="space-y-4">

@@ -14,7 +14,7 @@ export type DongLuongView = {
   id: string; ho_ten: string; chuc_danh: string; khoi_ten: string;
   luong_thoa_thuan: number; ty_le_kpi: number; thu_viec: boolean; khau_tru_10?: boolean; cong_thu_viec?: number | string | null; ngay_chinh_thuc?: string | null; cong_chuan: number; cong_huong: number; ngay_lam: number; ty_le_ht_kpi: number;
   phu_cap: number; phu_cap_mien_thue: boolean; an_ca: boolean; dong_bh: boolean; so_nguoi_phu_thuoc: number;
-  gio_ot_thuong: number; gio_ot_nghi_tuan: number; gio_ot_le: number; hoa_hong: number; thuong_khac: number; khau_tru_khac: number; ghi_chu: string | null;
+  gio_ot_thuong: number; gio_ot_nghi_tuan: number; gio_ot_le: number; hoa_hong: number; thuong_khac: number; khau_tru_khac: number; ghi_chu: string | null; giam_tru_kpi?: number | string | null;
   luong_chuc_danh: number; luong_kpi: number; phu_cap_thuc: number; tien_an: number; tien_ot: number; tong_thu_nhap: number;
   bh_xh: number; bh_yt: number; bh_tn: number; giam_tru: number; thu_nhap_tinh_thue: number; thue_tncn: number; thuc_linh: number; bh_cty: number;
   /** Điểm KPI theo vị trí của tháng lương (nếu vị trí có cơ chế). */
@@ -58,7 +58,7 @@ export function ChiTietDongLuong({ dong, thamSo, suaDuoc, xong, huy }: { dong: D
     const dauVao: DauVaoLuong = {
       luongThoaThuan: dong.luong_thoa_thuan, tyLeKpi: dong.ty_le_kpi, thuViec: dong.thu_viec, khauTru10: !!dong.khau_tru_10, congThuViec: dong.cong_thu_viec == null ? null : Number(dong.cong_thu_viec), congChuan: dong.cong_chuan, congHuong: Math.min(so(v.congHuong), dong.cong_chuan), ngayLam: so(v.ngayLam),
       tyLeHtKpi: Math.min(so(v.tyLeHtKpi), 200), phuCap: dong.phu_cap, phuCapMienThue: dong.phu_cap_mien_thue, anCa: dong.an_ca, dongBh: dong.dong_bh, soNguoiPhuThuoc: dong.so_nguoi_phu_thuoc,
-      gioOtThuong: so(v.otThuong), gioOtNghiTuan: so(v.otNghi), gioOtLe: so(v.otLe), hoaHong: v.hoaHong, thuongKhac: v.thuongKhac, khauTruKhac: v.khauTru,
+      gioOtThuong: so(v.otThuong), gioOtNghiTuan: so(v.otNghi), gioOtLe: so(v.otLe), hoaHong: v.hoaHong, thuongKhac: v.thuongKhac, khauTruKhac: v.khauTru, giamTruKpi: Number(dong.giam_tru_kpi ?? 0),
     };
     return tinhLuong(dauVao, thamSo);
   }, [dong, v, thamSo]);
@@ -150,7 +150,7 @@ export function ChiTietDongLuong({ dong, thamSo, suaDuoc, xong, huy }: { dong: D
       <div className="rounded-[10px] border border-vien bg-giay-tram/50 px-5 py-4" aria-live="polite">
         <div className="nhan-muc pb-1">Kết quả (tính lại ngay khi bạn sửa)</div>
         {dongKq(tach ? "Lương theo công (thử việc + chính thức)" : dong.thu_viec ? "Lương thử việc theo công" : "Lương chức danh theo công", kq.luongChucDanh)}
-        {dongKq("Lương KPI", kq.luongKpi)}
+        {dongKq(kq.giamTruKpiThuc ? `Lương KPI (đã trừ giảm thưởng vi phạm ${kq.giamTruKpiThuc.toLocaleString("vi-VN")} đ)` : "Lương KPI", kq.luongKpi)}
         {dongKq("Phụ cấp", kq.phuCapThuc)}
         {dongKq("Tiền ăn", kq.tienAn)}
         {dongKq("Tăng ca", kq.tienOt)}
