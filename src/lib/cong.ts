@@ -1,8 +1,8 @@
 import { phatHienSaiPham, soNgayNghi } from "@/lib/don-tu";
 
 /** Mã công của một ngày trong bảng chấm công tháng (theo phần mềm chấm công mẫu, thêm CĐ và V).
- * X đủ ngày · N nửa ngày · CT công tác · P nghỉ phép năm · L nghỉ lễ · O nghỉ ốm · KP nghỉ không lương · CĐ nghỉ chế độ (thai sản…) · V vắng không đơn · "" không tính (Chủ nhật, chưa đến ngày, chưa vào làm). */
-export type MaCong = "X" | "N" | "CT" | "P" | "L" | "O" | "KP" | "CĐ" | "V" | "";
+ * X đủ ngày · N nửa ngày · CT công tác · P nghỉ phép năm · R nghỉ việc riêng có lương · L nghỉ lễ · O nghỉ ốm · KP nghỉ không lương · CĐ nghỉ chế độ (thai sản…) · V vắng không đơn · "" không tính (Chủ nhật, chưa đến ngày, chưa vào làm). */
+export type MaCong = "X" | "N" | "CT" | "P" | "R" | "L" | "O" | "KP" | "CĐ" | "V" | "";
 
 export type OCong = {
   ma: MaCong;
@@ -34,9 +34,9 @@ export type DauVaoCongNgay = {
 };
 
 const KHONG: OCong = { ma: "", cong: 0, congLam: 0 };
-const NGHI_CO_LUONG = new Set(["Nghỉ phép năm"]);
-const LOAI_NGHI = ["Nghỉ phép năm", "Nghỉ không lương", "Nghỉ ốm"] as const;
-const MA_NGHI: Record<(typeof LOAI_NGHI)[number], MaCong> = { "Nghỉ phép năm": "P", "Nghỉ không lương": "KP", "Nghỉ ốm": "O" };
+const NGHI_CO_LUONG = new Set(["Nghỉ phép năm", "Nghỉ việc riêng có lương"]);
+const LOAI_NGHI = ["Nghỉ phép năm", "Nghỉ việc riêng có lương", "Nghỉ không lương", "Nghỉ ốm"] as const;
+const MA_NGHI: Record<(typeof LOAI_NGHI)[number], MaCong> = { "Nghỉ phép năm": "P", "Nghỉ việc riêng có lương": "R", "Nghỉ không lương": "KP", "Nghỉ ốm": "O" };
 
 /** Mã công + số công của MỘT ngày. Một nơi duy nhất, bảng chấm công tháng và lập bảng lương cùng dùng.
  * Thứ tự ưu tiên: Chủ nhật / chưa vào làm / chưa tới ngày → nghỉ lễ → nghỉ chế độ → nghỉ cả ngày → nghỉ nửa ngày → công tác → remote/ngoài công ty → có chấm công → vắng. */
@@ -79,7 +79,7 @@ export type TongHopCong = Record<Exclude<MaCong, "">, number> & { congHuong: num
 
 /** Gộp các ô công của một tháng. `N` đếm số ngày nghỉ nửa ngày; `congHuong` là tổng công hưởng lương. */
 export function tongHopCong(o: OCong[]): TongHopCong {
-  const t: TongHopCong = { X: 0, N: 0, CT: 0, P: 0, L: 0, O: 0, KP: 0, CĐ: 0, V: 0, congHuong: 0, congLam: 0 };
+  const t: TongHopCong = { X: 0, N: 0, CT: 0, P: 0, R: 0, L: 0, O: 0, KP: 0, CĐ: 0, V: 0, congHuong: 0, congLam: 0 };
   for (const c of o) {
     if (c.ma) t[c.ma]++;
     t.congHuong += c.cong;
@@ -98,6 +98,7 @@ export const CHU_THICH_CONG: { ma: Exclude<MaCong, "">; ten: string; coLuong: st
   { ma: "N", ten: "Nghỉ nửa ngày (một buổi hoặc ≤ 4 tiếng)", coLuong: "Nửa ngày làm; nửa nghỉ có lương nếu là phép năm" },
   { ma: "CT", ten: "Công tác (đơn đã duyệt)", coLuong: "Có lương" },
   { ma: "P", ten: "Nghỉ phép năm", coLuong: "Có lương" },
+  { ma: "R", ten: "Nghỉ việc riêng có lương (kết hôn, con kết hôn, tang)", coLuong: "Có lương, không trừ phép năm" },
   { ma: "L", ten: "Nghỉ lễ", coLuong: "Có lương" },
   { ma: "O", ten: "Nghỉ ốm", coLuong: "Không lương công ty (BHXH chi trả nếu đủ điều kiện)" },
   { ma: "KP", ten: "Nghỉ không lương", coLuong: "Không lương" },

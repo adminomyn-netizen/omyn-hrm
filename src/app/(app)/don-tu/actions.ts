@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { layNguoiDungHienTai, yeuCauVaiTro } from "@/lib/auth";
-import { layHoSoChamCong, layNhanVienIdTheoUser, layPhepNamDaDung, ngayHomNayHCM } from "@/lib/data";
+import { layHoSoChamCong, layNhanVienIdTheoUser, layQuyPhep, ngayHomNayHCM } from "@/lib/data";
 import {
   CA_RA,
   CA_VAO,
@@ -12,15 +12,18 @@ import {
   LOAI_DON,
   LOAI_DON_CHAM_CONG,
   LOAI_NGHI_THEO_GIO,
+  NGHI_VIEC_RIENG,
   NGUONG_RA_MUON,
   gioNgan,
+  kiemTraBaoTruoc,
+  lyDoViecRieng,
   ngayLamViec,
   phatHienSaiPham,
   soNgayNghi,
   type SaiPham,
 } from "@/lib/don-tu";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { phepNamDuoc } from "@/lib/quy-phep";
+import { hanDungTon, soNgayTrongHanTon, xetXinPhep } from "@/lib/quy-phep";
 import { guiChoNguoiDung } from "@/lib/push";
 import { layNguoiQuanLy } from "@/lib/nhac-cong";
 
@@ -124,24 +127,50 @@ export async function taoDonTu(formData: FormData): Promise<KetQuaDonTu> {
     dongThem.gio_den = gioDen;
   }
 
+  // Ghi chú đầu lý do (người duyệt thấy ngay ở danh sách): lý do nghỉ việc riêng, cờ báo trước chưa đủ.
+  const dauLyDo: string[] = [];
+  let canBaoTruoc = false;
+  const xin = soNgayNghi(tuNgay, denNgay, dongThem.gio_tu, dongThem.gio_den);
+
   if (loai === "Nghỉ phép năm") {
     if (tuNgay.slice(0, 4) !== denNgay.slice(0, 4)) return { loi: "Đơn nghỉ phép năm không được nằm vắt qua hai năm, hãy tách thành hai đơn." };
-    const xin = soNgayNghi(tuNgay, denNgay, dongThem.gio_tu, dongThem.gio_den);
     const namXin = Number(tuNgay.slice(0, 4));
-    const daDung = await layPhepNamDaDung(nhanVienId, namXin);
-    const { data: nvVao } = await supabase.from("nhan_vien").select("ngay_vao_lam").eq("id", nhanVienId).maybeSingle();
-    const quy = phepNamDuoc((nvVao as { ngay_vao_lam: string | null } | null)?.ngay_vao_lam, namXin);
-    if (daDung + xin > quy) {
-      return { loi: `Năm ${tuNgay.slice(0, 4)} còn ${Math.max(0, quy - daDung)}/${quy} ngày phép, đơn này xin ${xin} ngày (không tính Chủ nhật; nghỉ theo giờ tối đa 4 tiếng tính nửa ngày).` };
+    const quy = await layQuyPhep(nhanVienId, namXin);
+    if (quy.thuViec) return { loi: "Đang thử việc: phép năm vẫn được tích luỹ nhưng chỉ dùng được từ khi ký HĐ chính thức. Hãy nộp đơn Nghỉ không lương hoặc liên hệ Nhân sự." };
+    const xet = xetXinPhep(quy, xin, soNgayTrongHanTon({ tu_ngay: tuNgay, den_ngay: denNgay, gio_tu: dongThem.gio_tu, gio_den: dongThem.gio_den }, namXin));
+    if (!xet.ok) {
+      const tonGhiChu = quy.ton > 0 ? ` (gồm phép tồn năm trước, chỉ dùng cho ngày nghỉ đến ${hanDungTon(namXin).split("-").reverse().join("/")})` : "";
+      return { loi: `Năm ${namXin} còn ${Math.max(0, xet.toiDa - xet.daDung)}/${xet.toiDa} ngày phép${tonGhiChu}, đơn này xin ${xin} ngày (không tính Chủ nhật; nghỉ theo giờ tối đa 4 tiếng tính nửa ngày).` };
+    }
+    canBaoTruoc = true;
+  }
+
+  if (loai === NGHI_VIEC_RIENG) {
+    const lyDoRieng = lyDoViecRieng(String(formData.get("ly_do_rieng") || ""));
+    if (!lyDoRieng) return { loi: "Chọn lý do nghỉ việc riêng có lương." };
+    if (xin > lyDoRieng.toiDa) return { loi: `${lyDoRieng.nhan}: được nghỉ có lương tối đa ${lyDoRieng.toiDa} ngày, đơn này xin ${xin} ngày (không tính Chủ nhật). Phần còn lại nộp đơn Nghỉ phép năm hoặc Nghỉ không lương.` };
+    dauLyDo.push(`${lyDoRieng.nhan} (tối đa ${lyDoRieng.toiDa} ngày)`);
+    canBaoTruoc = lyDoRieng.canBaoTruoc;
+  }
+
+  if (canBaoTruoc) {
+    const homNay = ngayHomNayHCM();
+    const { data: le } = tuNgay > homNay ? await supabase.from("ngay_le").select("ngay").gte("ngay", homNay).lt("ngay", tuNgay) : { data: [] };
+    const bt = kiemTraBaoTruoc(xin, homNay, tuNgay, new Set((le ?? []).map((l) => l.ngay as string)));
+    if (!bt.du) {
+      // Không chặn: trường hợp bất khả kháng/khẩn cấp vẫn nộp được nhưng phải ghi lý do, và đơn mang cờ để người duyệt thấy.
+      if (!lyDo) return { loi: `Báo trước chưa đủ: nghỉ ${xin} ngày cần báo trước ${bt.can}, mới báo ${bt.moi}. Nếu bất khả kháng hoặc khẩn cấp, ghi rõ lý do để nộp.` };
+      dauLyDo.unshift(`Báo trước chưa đủ: cần ${bt.can}, mới báo ${bt.moi}`);
     }
   }
+  const lyDoLuu = [...dauLyDo.map((x) => `[${x}]`), lyDo].filter(Boolean).join(" ");
 
   const { error } = await supabase.from("don_tu").insert({
     nhan_vien_id: nhanVienId,
     loai,
     tu_ngay: tuNgay,
     den_ngay: denNgay,
-    ly_do: lyDo || null,
+    ly_do: lyDoLuu || null,
     trang_thai: "Chờ duyệt",
     ...dongThem,
   });

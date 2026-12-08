@@ -3,6 +3,7 @@ import { dbHr } from "@/lib/hr-db";
 import type { CauHinhViTri } from "@/lib/dinh-vi";
 import { khongCanChamCong } from "@/lib/chuc-danh";
 import { soNgayNghi } from "@/lib/don-tu";
+import { tinhQuyPhep, type DonPhep, type QuyPhep } from "@/lib/quy-phep";
 import { NHAN_THIEU, ngayLamViecTruoc, nguoiPhaiChamCong, nhacHienTai, thieuNgayTruoc } from "@/lib/nhac-cong";
 import "server-only";
 import { createAdminClient } from "./supabase/admin";
@@ -70,6 +71,19 @@ export async function layPhepNamDaDung(nhanVienId: string, nam: number) {
     .lte("tu_ngay", `${nam}-12-31`);
   if (error) throw error;
   return (data ?? []).reduce((t, d) => t + soNgayNghi(d.tu_ngay as string, d.den_ngay as string, d.gio_tu, d.gio_den), 0);
+}
+
+/** Quỹ phép năm của một người theo quy chế từ 01/12/2026 (tích luỹ theo tháng, tồn năm trước dùng đến 31/03) + có đang thử việc không. */
+export async function layQuyPhep(nhanVienId: string, nam: number): Promise<QuyPhep & { thuViec: boolean }> {
+  const db = createAdminClient();
+  const [{ data: nv }, { data: don, error }] = await Promise.all([
+    db.from("nhan_vien").select("ngay_vao_lam, trang_thai").eq("id", nhanVienId).maybeSingle(),
+    db.from("don_tu").select("tu_ngay, den_ngay, gio_tu, gio_den, trang_thai").eq("nhan_vien_id", nhanVienId).eq("loai", "Nghỉ phép năm").in("trang_thai", ["Chờ duyệt", "Đã duyệt"]).gte("tu_ngay", `${nam - 1}-01-01`).lte("tu_ngay", `${nam}-12-31`),
+  ]);
+  if (error) throw error;
+  const ds = (don ?? []) as DonPhep[];
+  const q = tinhQuyPhep({ nam, homNay: ngayHomNayHCM(), ngayVao: (nv as { ngay_vao_lam: string | null } | null)?.ngay_vao_lam, donNam: ds.filter((d) => d.tu_ngay >= `${nam}-01-01`), donNamTruoc: ds.filter((d) => d.tu_ngay < `${nam}-01-01`) });
+  return { ...q, thuViec: (nv as { trang_thai: string } | null)?.trang_thai === "Thử việc" };
 }
 
 export async function layDanhSachKhoi() {

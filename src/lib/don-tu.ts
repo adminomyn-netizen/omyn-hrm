@@ -6,6 +6,7 @@ export const LOAI_DON = [
   "Nghỉ không lương",
   "Nghỉ ốm",
   "Nghỉ chế độ",
+  "Nghỉ việc riêng có lương",
   "Giải trình công",
   "Làm remote",
   "Công tác",
@@ -82,3 +83,38 @@ export function soNgayNghi(tu: string, den: string, gioTu?: string | null, gioDe
 
 /** Dạng chữ của khoảng giờ "HH:MM" từ giá trị time của DB. */
 export const gioNgan = (g: string | null | undefined) => (g ? g.slice(0, 5) : "");
+
+/** Nghỉ việc riêng có lương (Nội quy Omyn từ 01/12/2026): lý do và số ngày tối đa. Không trừ phép năm.
+ * Nghỉ không lương 01 ngày khi ông, bà, anh, chị, em ruột chết; cha hoặc mẹ, anh, chị, em ruột kết hôn → dùng loại "Nghỉ không lương". */
+export const NGHI_VIEC_RIENG = "Nghỉ việc riêng có lương";
+export const LY_DO_VIEC_RIENG = [
+  { ma: "ket_hon", nhan: "Bản thân kết hôn", toiDa: 4, canBaoTruoc: true },
+  { ma: "con_ket_hon", nhan: "Con đẻ, con nuôi kết hôn", toiDa: 1, canBaoTruoc: true },
+  { ma: "tang", nhan: "Cha, mẹ (hai bên), vợ/chồng, con mất", toiDa: 3, canBaoTruoc: false },
+] as const;
+export type MaLyDoViecRieng = (typeof LY_DO_VIEC_RIENG)[number]["ma"];
+export const lyDoViecRieng = (ma: string) => LY_DO_VIEC_RIENG.find((l) => l.ma === ma);
+
+const congNgayIso = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+
+/** Số ngày làm việc (thứ Hai–thứ Bảy, trừ ngày lễ) từ `tu` (gồm) tới TRƯỚC `den` (không gồm). `den <= tu` → 0. */
+export function demNgayLamViecTruoc(tu: string, den: string, ngayLe: ReadonlySet<string>) {
+  let dem = 0;
+  for (let d = tu; d < den; d = congNgayIso(d, 1)) if (new Date(`${d}T00:00:00Z`).getUTCDay() !== 0 && !ngayLe.has(d)) dem++;
+  return dem;
+}
+
+export type KetQuaBaoTruoc = { du: boolean; can: string; moi: string };
+
+/** Thời gian báo trước theo Nội quy: nửa ngày 01 ngày làm việc; 01 ngày 02 ngày làm việc; 02 ngày 03 ngày làm việc; 03 ngày 01 tuần; từ 04 ngày 02 tuần.
+ * Đếm từ ngày nộp đơn (gồm hôm nay nếu là ngày làm việc) tới trước ngày nghỉ đầu tiên; mốc tuần tính theo ngày lịch (7/14 ngày). */
+export function kiemTraBaoTruoc(soNgay: number, homNay: string, tuNgay: string, ngayLe: ReadonlySet<string>): KetQuaBaoTruoc {
+  if (soNgay > 2) {
+    const lich = Math.max(0, Math.round((Date.parse(`${tuNgay}T00:00:00Z`) - Date.parse(`${homNay}T00:00:00Z`)) / 864e5));
+    const canLich = soNgay > 3 ? 14 : 7;
+    return { du: lich >= canLich, can: soNgay > 3 ? "02 tuần" : "01 tuần", moi: `${lich} ngày` };
+  }
+  const lamViec = demNgayLamViecTruoc(homNay, tuNgay, ngayLe);
+  const can = soNgay <= 0.5 ? 1 : soNgay <= 1 ? 2 : 3;
+  return { du: lamViec >= can, can: `${can} ngày làm việc`, moi: String(lamViec) };
+}
