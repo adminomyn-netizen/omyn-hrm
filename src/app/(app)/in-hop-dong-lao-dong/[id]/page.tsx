@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { NutIn } from "@/components/luong/NutIn";
+import { ODienTay } from "@/components/nhan-su/ODienTay";
 import { yeuCauVaiTro } from "@/lib/auth";
 import { dbHr } from "@/lib/hr-db";
 import { luongChucDanhIn, mauHopDong, namHopDong, ngayGach, ngayThangNam, soHopDongIn, soNgayThuViec, soThangHopDong, soTienIn } from "@/lib/hop-dong-in";
@@ -18,7 +19,7 @@ type Hd = {
 };
 type HoSo = { gioi_tinh: string | null; ngay_sinh: string | null; cccd: string | null; ngay_cap_cccd: string | null; noi_cap_cccd: string | null; dia_chi_thuong_tru: string | null; dia_chi_hien_tai: string | null; dien_thoai: string | null };
 
-const CHO = "……………………";
+const CHO = <ODienTay />;
 
 const KhoiChu = ({ ds }: { ds: Khoi[] }) => (
   <>
@@ -84,7 +85,7 @@ export default async function TrangInHopDong({ params }: { params: Promise<{ id:
         <NutIn />
       </div>
       <p className="khong-in mb-4 rounded-nho bg-canh-bao-nen px-3 py-2.5 text-[13px] text-canh-bao">
-        Mẫu {mau === "hdtv" ? "Hợp đồng thử việc" : "Hợp đồng lao động"} Omyn áp dụng từ 01/12/2026, điều khoản giữ nguyên văn. Chỗ còn dấu chấm là chưa có dữ liệu, điền tay hoặc bổ sung ở sổ hợp đồng, hồ sơ cá nhân, lương thỏa thuận. Lương chức danh lấy theo mức lương điền trên hợp đồng; hợp đồng chưa điền thì lấy theo lương thỏa thuận hiện tại.
+        Mẫu {mau === "hdtv" ? "Hợp đồng thử việc" : "Hợp đồng lao động"} Omyn áp dụng từ 01/12/2026, điều khoản giữ nguyên văn. Chỗ còn dấu chấm là chưa có dữ liệu: bấm vào gõ tay ngay trên trang rồi in (chữ gõ tay không lưu lại), hoặc bổ sung ở sổ hợp đồng, hồ sơ cá nhân. Lương chức danh lấy theo mức lương điền trên hợp đồng; hợp đồng chưa điền thì lấy theo lương thỏa thuận hiện tại.
         {khongIn.length > 0 && ` Mẫu mới không có chỗ in các ô đã nhập: ${khongIn.join(", ")}.`}
       </p>
       <article className="the-noi p-8 text-[15px] leading-relaxed text-muc">
