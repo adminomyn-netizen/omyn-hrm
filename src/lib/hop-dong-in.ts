@@ -67,16 +67,17 @@ export const ngayGach = (s: string | null | undefined): string | null => {
   return d ? `${d.ngay}/${d.thang}/${d.nam}` : null;
 };
 
-/** Lương chức danh = lương thỏa thuận − KPI nền, làm tròn đúng như bảng lương (tinh-luong.ts). Không có thỏa thuận thì lấy mức lương ghi trên hợp đồng. */
+/** Lương chức danh in trên hợp đồng: ưu tiên mức lương HCNS điền trên chính hợp đồng (chị Lâm 09/12/2026). Hợp đồng chưa điền mức lương thì mới tính từ lương thỏa thuận − KPI nền, làm tròn đúng như bảng lương (tinh-luong.ts). */
 export function luongChucDanhIn(
   thoaThuan: { luong_thoa_thuan: number | string | null; ty_le_kpi: number | string | null } | null | undefined,
   mucLuongHd: number | string | null | undefined,
 ): number | null {
+  if (mucLuongHd != null && mucLuongHd !== "" && Number(mucLuongHd) > 0) return Number(mucLuongHd);
   if (thoaThuan && thoaThuan.luong_thoa_thuan != null) {
     const x = Number(thoaThuan.luong_thoa_thuan);
     return x - chiaTron(x, Number(thoaThuan.ty_le_kpi ?? 0), 100);
   }
-  return mucLuongHd != null && mucLuongHd !== "" ? Number(mucLuongHd) : null;
+  return null;
 }
 
 /** Số tiền dạng 5.700.000, không kèm đơn vị (mẫu tự ghi "đồng/tháng" hoặc "VNĐ/tháng"). */

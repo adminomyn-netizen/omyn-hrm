@@ -84,7 +84,7 @@ export default async function TrangInHopDong({ params }: { params: Promise<{ id:
         <NutIn />
       </div>
       <p className="khong-in mb-4 rounded-nho bg-canh-bao-nen px-3 py-2.5 text-[13px] text-canh-bao">
-        Mẫu {mau === "hdtv" ? "Hợp đồng thử việc" : "Hợp đồng lao động"} Omyn áp dụng từ 01/12/2026, điều khoản giữ nguyên văn. Chỗ còn dấu chấm là chưa có dữ liệu, điền tay hoặc bổ sung ở sổ hợp đồng, hồ sơ cá nhân, lương thỏa thuận. Lương chức danh lấy theo lương thỏa thuận hiện tại.
+        Mẫu {mau === "hdtv" ? "Hợp đồng thử việc" : "Hợp đồng lao động"} Omyn áp dụng từ 01/12/2026, điều khoản giữ nguyên văn. Chỗ còn dấu chấm là chưa có dữ liệu, điền tay hoặc bổ sung ở sổ hợp đồng, hồ sơ cá nhân, lương thỏa thuận. Lương chức danh lấy theo mức lương điền trên hợp đồng; hợp đồng chưa điền thì lấy theo lương thỏa thuận hiện tại.
         {khongIn.length > 0 && ` Mẫu mới không có chỗ in các ô đã nhập: ${khongIn.join(", ")}.`}
       </p>
       <article className="the-noi p-8 text-[15px] leading-relaxed text-muc">

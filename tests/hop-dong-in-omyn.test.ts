@@ -29,9 +29,10 @@ describe("bản in theo mẫu Omyn 01/12/2026", () => {
     expect(soNgayThuViec("2026-12-01", "2026-12-01")).toBe(1);
     expect(soNgayThuViec("2026-12-01", null)).toBeNull();
   });
-  it("lương chức danh = thỏa thuận − KPI nền, không có thỏa thuận thì lấy mức lương hợp đồng", () => {
+  it("lương chức danh ưu tiên mức lương điền trên hợp đồng, hợp đồng chưa điền mới lấy thỏa thuận − KPI nền", () => {
     expect(luongChucDanhIn({ luong_thoa_thuan: 6_333_333, ty_le_kpi: 10 }, null)).toBe(6_333_333 - 633_333);
-    expect(luongChucDanhIn({ luong_thoa_thuan: "8000000", ty_le_kpi: 0 }, 5_000_000)).toBe(8_000_000);
+    expect(luongChucDanhIn({ luong_thoa_thuan: "8000000", ty_le_kpi: 0 }, 5_000_000)).toBe(5_000_000);
+    expect(luongChucDanhIn({ luong_thoa_thuan: 10_000_000, ty_le_kpi: 5 }, 5_700_000)).toBe(5_700_000);
     expect(luongChucDanhIn(null, 5_700_000)).toBe(5_700_000);
     expect(luongChucDanhIn(null, null)).toBeNull();
     expect(soTienIn(5_700_000)).toBe("5.700.000");
