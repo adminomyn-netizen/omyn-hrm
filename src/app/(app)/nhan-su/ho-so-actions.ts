@@ -5,6 +5,8 @@ import { revalidatePath } from "next/cache";
 import { layNguoiDungHienTai } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { KHO_HO_SO, quyenHoSo } from "@/lib/data-ho-so";
+import { dbHr } from "@/lib/hr-db";
+import { ghiLichSuNhanSu } from "@/lib/nhan-su-lich-su";
 import { LOAI_TAI_LIEU, TRANG_THAI_TAI_LIEU, duoiTep, kiemTraHoSo, kiemTraTep } from "@/lib/ho-so";
 
 export type KetQua = { loi?: string; ok?: boolean };
@@ -101,8 +103,29 @@ export async function xacNhanTaiLen(fd: FormData): Promise<KetQua> {
   if (!tep) return { loi: "Chưa thấy tệp trong kho. Thử tải lại." };
   const sai = kiemTraTep(mime, size);
   if (sai) { await db.storage.from(KHO_HO_SO).remove([duongDan]); return { loi: sai }; }
-  const { error } = await db.from("tai_lieu_nhan_vien").insert({ nhan_vien_id: nhanVienId, loai, ten_tep: tenTep, duong_dan: duongDan, mime, kich_thuoc: size, tai_boi: ctx.nd.id });
-  if (error) { await db.storage.from(KHO_HO_SO).remove([duongDan]); return { loi: "Chưa ghi được giấy tờ vào hồ sơ. Thử lại sau." }; }
+  // File hợp đồng: HCNS tải lên thì gắn với đúng bản hợp đồng của chính nhân viên này (hoặc để trống nếu là hợp đồng giấy cũ chưa nhập).
+  const hopDongId = chuoi(fd, "hop_dong_id", 40);
+  const laFileHopDong = loai === "Hợp đồng lao động" && ctx.quanTri;
+  let hd: { loai: string; lan: number; tu_ngay: string } | null = null;
+  if (hopDongId) {
+    if (!laFileHopDong || !uuid(hopDongId)) { await db.storage.from(KHO_HO_SO).remove([duongDan]); return { loi: "Dữ liệu không hợp lệ." }; }
+    const { data } = await dbHr().from("hop_dong_lao_dong").select("loai, lan, tu_ngay").eq("id", hopDongId).eq("nhan_vien_id", nhanVienId).maybeSingle();
+    if (!data) { await db.storage.from(KHO_HO_SO).remove([duongDan]); return { loi: "Hợp đồng này không thuộc nhân viên đang mở." }; }
+    hd = data;
+  }
+  const { data: moi, error } = await dbHr().from("tai_lieu_nhan_vien").insert({
+    nhan_vien_id: nhanVienId, loai, ten_tep: tenTep, duong_dan: duongDan, mime, kich_thuoc: size, tai_boi: ctx.nd.id,
+    ...(laFileHopDong ? { hop_dong_id: hopDongId || null, trang_thai: "Đã xác nhận" } : {}),
+  }).select("id").single();
+  if (error || !moi) { await db.storage.from(KHO_HO_SO).remove([duongDan]); return { loi: "Chưa ghi được giấy tờ vào hồ sơ. Thử lại sau." }; }
+  if (laFileHopDong) {
+    await ghiLichSuNhanSu({
+      nhanVienId, doiTuong: "Hợp đồng lao động", doiTuongId: hopDongId || moi.id, hanhDong: "Thêm",
+      moTa: `Tải file hợp đồng "${tenTep}"${hd ? ` cho ${hd.loai} lần ${hd.lan} (từ ${hd.tu_ngay.split("-").reverse().join("/")})` : " (chưa gắn bản hợp đồng nào)"}`,
+      sau: { tai_lieu_id: moi.id, ten_tep: tenTep, hop_dong_id: hopDongId || null }, nguoi: { id: ctx.nd.id, hoTen: ctx.nd.hoTen },
+    });
+    revalidatePath("/hr/hop-dong-lao-dong");
+  }
   lamMoi(nhanVienId);
   return { ok: true };
 }
@@ -130,13 +153,17 @@ export async function goTaiLieu(fd: FormData): Promise<KetQua> {
   const lyDo = chuoi(fd, "ly_do", 300);
   if (!uuid(id)) return { loi: "Thiếu mã giấy tờ." };
   const db = createAdminClient();
-  const { data: tl } = await db.from("tai_lieu_nhan_vien").select("nhan_vien_id, trang_thai").eq("id", id).maybeSingle();
+  const { data: tl } = await dbHr().from("tai_lieu_nhan_vien").select("nhan_vien_id, trang_thai, loai, ten_tep, hop_dong_id").eq("id", id).maybeSingle();
   const ctx = tl && (await nguoiVaQuyen(tl.nhan_vien_id));
   if (!tl || !ctx) return KHONG_QUYEN;
   if (!ctx.quanTri && tl.trang_thai === "Đã xác nhận") return { loi: "Giấy tờ đã được HCNS xác nhận, nhờ HCNS gỡ nếu cần." };
   if (lyDo.length < 3) return { loi: "Ghi lý do gỡ (từ 3 ký tự)." };
   const { error } = await db.from("tai_lieu_nhan_vien").update({ da_go: true, go_luc: new Date().toISOString(), go_boi: ctx.nd.id, ly_do_go: lyDo }).eq("id", id);
   if (error) return { loi: "Chưa gỡ được. Thử lại sau." };
+  if (tl.loai === "Hợp đồng lao động") {
+    await ghiLichSuNhanSu({ nhanVienId: tl.nhan_vien_id, doiTuong: "Hợp đồng lao động", doiTuongId: tl.hop_dong_id ?? id, hanhDong: "Xoá", moTa: `Gỡ file hợp đồng "${tl.ten_tep}": ${lyDo}`, truoc: { tai_lieu_id: id, ten_tep: tl.ten_tep }, nguoi: { id: ctx.nd.id, hoTen: ctx.nd.hoTen } });
+    revalidatePath("/hr/hop-dong-lao-dong");
+  }
   lamMoi(tl.nhan_vien_id);
   return { ok: true };
 }
