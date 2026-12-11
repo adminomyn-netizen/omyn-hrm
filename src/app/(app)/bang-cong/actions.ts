@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { coVaiTro } from "@/lib/auth";
+import { coQuyenCongLuong } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { dbHr } from "@/lib/hr-db";
 
@@ -16,7 +16,7 @@ const lamMoi = () => {
 
 /** Thêm một ngày lễ (hoặc đổi tên nếu ngày đó đã có). Tết Nguyên đán, Giỗ Tổ, ngày nghỉ bù do Hành chính nhân sự nhập theo thông báo của Nhà nước. */
 export async function themNgayLe(fd: FormData): Promise<KetQuaNgayLe> {
-  if (!(await coVaiTro(["admin", "ky_thuat"]))) return KHONG_QUYEN;
+  if (!(await coQuyenCongLuong())) return KHONG_QUYEN;
   const ngay = chuoi(fd, "ngay", 10);
   const ten = chuoi(fd, "ten", 80);
   if (!NGAY.test(ngay) || Number.isNaN(Date.parse(ngay))) return { loi: "Chọn ngày nghỉ lễ." };
@@ -28,7 +28,7 @@ export async function themNgayLe(fd: FormData): Promise<KetQuaNgayLe> {
 }
 
 export async function xoaNgayLe(fd: FormData): Promise<KetQuaNgayLe> {
-  if (!(await coVaiTro(["admin", "ky_thuat"]))) return KHONG_QUYEN;
+  if (!(await coQuyenCongLuong())) return KHONG_QUYEN;
   const ngay = chuoi(fd, "ngay", 10);
   if (!NGAY.test(ngay)) return { loi: "Thiếu ngày." };
   const { error } = await createAdminClient().from("ngay_le").delete().eq("ngay", ngay);
@@ -40,7 +40,7 @@ export async function xoaNgayLe(fd: FormData): Promise<KetQuaNgayLe> {
 /** Lưu các thứ Bảy khối văn phòng đi làm trong tháng (Nội quy Omyn: thứ Bảy cách tuần theo lịch công ty thông báo). Công chuẩn văn phòng = thứ Hai–thứ Sáu + số thứ Bảy này.
  *  Bỏ tick hết vẫn lưu (tháng không làm thứ Bảy nào). "Bỏ lịch" (xoa=1) quay về cách cũ: trừ cố định số thứ Bảy nghỉ. */
 export async function luuThu7Lam(fd: FormData): Promise<KetQuaNgayLe> {
-  if (!(await coVaiTro(["admin", "ky_thuat"]))) return { loi: "Chỉ Quản trị và Kỹ thuật mới sửa được lịch thứ Bảy." };
+  if (!(await coQuyenCongLuong())) return { loi: "Chỉ Quản trị, Kỹ thuật hoặc người được mở quyền công lương mới sửa được lịch thứ Bảy." };
   const nam = Number(fd.get("nam")), thang = Number(fd.get("thang"));
   if (!(nam >= 2024 && nam <= 2100 && thang >= 1 && thang <= 12)) return { loi: "Thiếu tháng/năm." };
   const db = dbHr();

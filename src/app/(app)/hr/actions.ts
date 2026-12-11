@@ -23,7 +23,7 @@ async function nguoiQuanTri(muc: MucHr, xoa = false) {
   if (!nd || nd.phaiDoiMatKhau) return null;
   if (nd.vaiTro === "admin" || nd.vaiTro === "ky_thuat") return muc.chiGiamDocSua && !(await laGiamDocTaiKhoan(nd.id)) ? null : nd;
   if (muc.chiGiamDocSua || nd.vaiTro !== "nhan_vien") return null;
-  const q = await quyenTrenSo(nd, muc.nhom);
+  const q = await quyenTrenSo(nd, muc.nhom, muc.ma);
   return q.muc === "nhap" && (!xoa || q.xoa) ? nd : null;
 }
 

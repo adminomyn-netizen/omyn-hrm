@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { layNguoiDungHienTai } from "@/lib/auth";
+import { coQuyenCongLuongCua, layNguoiDungHienTai } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { guiChoNguoiDung } from "@/lib/push";
 import { congChuanTheoKy, type ThamSo } from "@/lib/luong/tinh-luong";
@@ -35,9 +35,12 @@ const lamMoi = () => {
   revalidatePath("/dashboard");
 };
 
+/** Quản trị/Kỹ thuật, hoặc người được mở quyền công lương (chưa đổi mật khẩu tạm thì không). Duyệt bảng lương và khấu trừ 10% vẫn chỉ chị Lâm/chị Linh (nguoi-duyet.ts). */
 async function chiQuanTri() {
   const nd = await layNguoiDungHienTai();
-  return nd && (nd.vaiTro === "admin" || nd.vaiTro === "ky_thuat") ? nd : null;
+  if (!nd) return null;
+  if (nd.vaiTro === "admin" || nd.vaiTro === "ky_thuat") return nd;
+  return !nd.phaiDoiMatKhau && (await coQuyenCongLuongCua(nd)) ? nd : null;
 }
 
 async function docThamSo(): Promise<{ p: ThamSo; chuaXacNhan: number }> {

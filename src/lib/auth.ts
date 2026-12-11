@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { nenLaQuanTri } from "@/lib/chuc-danh";
+import { dbHr } from "@/lib/hr-db";
+import { duocVaoCongLuong } from "@/lib/cong-luong";
 
 export type VaiTro = "admin" | "ky_thuat" | "nhan_vien" | "cho_duyet";
 
@@ -79,4 +81,32 @@ export async function layNguoiDungDaDuyet() {
 export async function coVaiTro(choPhep: VaiTro[]) {
   const nguoiDung = await layNguoiDungHienTai();
   return !!nguoiDung && !nguoiDung.phaiDoiMatKhau && choPhep.includes(nguoiDung.vaiTro);
+}
+
+/** Cờ công lương của một tài khoản nhân viên (cột mới, chưa có trong kiểu sinh sẵn nên đọc qua dbHr). Mỗi yêu cầu hỏi một lần cho mỗi người. */
+const coCoCongLuong = cache(async (userId: string) => {
+  const { data } = await dbHr().from("nhan_vien").select("quyen_cong_luong, trang_thai").eq("user_id", userId).maybeSingle();
+  return duocVaoCongLuong("nhan_vien", data as { quyen_cong_luong: boolean | null; trang_thai: string | null } | null);
+});
+
+/** Người này có được vào phần công lương không: Quản trị/Kỹ thuật, hoặc nhân viên được bật cờ quyen_cong_luong và chưa nghỉ
+ * (chị Lâm 11/12/2026: kế toán Nhài vào công lương mà không thành Quản trị). Chỉ dùng ở các màn và action công lương. */
+export async function coQuyenCongLuongCua(nd: { id: string; vaiTro: string } | null | undefined) {
+  if (!nd) return false;
+  if (nd.vaiTro === "admin" || nd.vaiTro === "ky_thuat") return true;
+  if (nd.vaiTro !== "nhan_vien") return false;
+  return coCoCongLuong(nd.id);
+}
+
+/** Như coVaiTro nhưng cho phần công lương: người đang đăng nhập (đã đổi mật khẩu tạm) có quyền công lương. */
+export const coQuyenCongLuong = cache(async () => {
+  const nd = await layNguoiDungHienTai();
+  return !!nd && !nd.phaiDoiMatKhau && (await coQuyenCongLuongCua(nd));
+});
+
+/** Như yeuCauVaiTro(["admin","ky_thuat"]) nhưng mở thêm cho người có cờ công lương. Không đủ quyền thì về trang Chấm công. */
+export async function yeuCauCongLuong() {
+  const nguoiDung = await layNguoiDungDaDuyet();
+  if (!(await coQuyenCongLuongCua(nguoiDung))) redirect("/cham-cong");
+  return nguoiDung;
 }

@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { layNguoiDungHienTai } from "@/lib/auth";
+import { coQuyenCongLuong } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { layDongLuongCuaKy } from "@/lib/data";
 import { dinhDangDuLieu, dinhDangTieuDe, traXlsx } from "@/lib/xuat-excel";
@@ -8,8 +8,8 @@ export const dynamic = "force-dynamic";
 
 /** Xuất bảng lương của một kỳ ra Excel — lương là dữ liệu nhạy cảm: chỉ Quản trị và Kỹ thuật. */
 export async function GET(req: NextRequest) {
-  const nd = await layNguoiDungHienTai();
-  if (!nd || (nd.vaiTro !== "admin" && nd.vaiTro !== "ky_thuat")) return NextResponse.json({ loi: "Không có quyền." }, { status: 403 });
+  // Quản trị/Kỹ thuật hoặc người được mở quyền công lương.
+  if (!(await coQuyenCongLuong())) return NextResponse.json({ loi: "Không có quyền." }, { status: 403 });
   const kyId = req.nextUrl.searchParams.get("ky") ?? "";
   if (!/^[0-9a-f-]{36}$/i.test(kyId)) return NextResponse.json({ loi: "Thiếu kỳ lương." }, { status: 400 });
   const { data: ky } = await createAdminClient().from("ky_luong").select("ten_ky, thang, nam, trang_thai").eq("id", kyId).maybeSingle();

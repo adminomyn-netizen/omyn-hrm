@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { layNguoiDungHienTai } from "@/lib/auth";
+import { coQuyenCongLuong } from "@/lib/auth";
 import { layBangCongThang } from "@/lib/bang-cong";
 import { ngayIso } from "@/lib/cong";
 import { dinhDangDuLieu, dinhDangTieuDe, traXlsx } from "@/lib/xuat-excel";
@@ -11,8 +11,8 @@ const MA = ["X", "N", "CT", "P", "R", "L", "O", "KP", "CĐ", "V"] as const;
 
 /** Xuất bảng công tháng ra Excel — chỉ Quản trị và Kỹ thuật. */
 export async function GET(req: NextRequest) {
-  const nd = await layNguoiDungHienTai();
-  if (!nd || (nd.vaiTro !== "admin" && nd.vaiTro !== "ky_thuat")) return NextResponse.json({ loi: "Không có quyền." }, { status: 403 });
+  // Quản trị/Kỹ thuật hoặc người được mở quyền công lương.
+  if (!(await coQuyenCongLuong())) return NextResponse.json({ loi: "Không có quyền." }, { status: 403 });
   const nam = Number(req.nextUrl.searchParams.get("nam"));
   const thang = Number(req.nextUrl.searchParams.get("thang"));
   if (!Number.isInteger(nam) || nam < 2024 || nam > 2100 || !Number.isInteger(thang) || thang < 1 || thang > 12) return NextResponse.json({ loi: "Tháng không hợp lệ." }, { status: 400 });

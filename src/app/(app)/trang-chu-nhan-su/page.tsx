@@ -3,7 +3,8 @@ export const dynamic = "force-dynamic";
 import Link from "next/link";
 import { ArrowRight, Clock } from "lucide-react";
 import { redirect } from "next/navigation";
-import { layNguoiDungHienTai } from "@/lib/auth";
+import { coQuyenCongLuongCua, layNguoiDungHienTai } from "@/lib/auth";
+import { DUONG_DAN_CONG_LUONG } from "@/lib/cong-luong";
 import { TieuDeTrang } from "@/components/ui/TieuDeTrang";
 import { chiaNhomNhanSu, locMenuTheoVaiTro } from "@/lib/nav";
 
@@ -12,7 +13,9 @@ export default async function TrangChuNhanSu() {
   const nd = await layNguoiDungHienTai();
   if (!nd) redirect("/dang-nhap");
   if (nd.vaiTro === "cho_duyet") redirect("/cho-duyet");
-  const { nhom } = chiaNhomNhanSu(locMenuTheoVaiTro(nd.vaiTro));
+  // Nhân viên được mở quyền công lương thấy thêm nhóm công lương (chỉ các màn đó).
+  const moCongLuong = nd.vaiTro === "nhan_vien" && (await coQuyenCongLuongCua(nd));
+  const { nhom } = chiaNhomNhanSu(locMenuTheoVaiTro(nd.vaiTro, false, moCongLuong ? DUONG_DAN_CONG_LUONG : undefined));
   return (
     <>
       <TieuDeTrang

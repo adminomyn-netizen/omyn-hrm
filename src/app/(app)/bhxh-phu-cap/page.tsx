@@ -1,7 +1,7 @@
 export const dynamic = "force-dynamic";
 
 import Link from "next/link";
-import { yeuCauVaiTro } from "@/lib/auth";
+import { yeuCauCongLuong } from "@/lib/auth";
 import { TieuDeTrang } from "@/components/ui/TieuDeTrang";
 import { NhanTrangThai } from "@/components/ui/NhanTrangThai";
 import { dbHr } from "@/lib/hr-db";
@@ -13,7 +13,7 @@ type Dong = { nhan_vien: { ho_ten: string; khoi: { ten: string } | null } | null
 
 /** BHXH và phụ cấp theo kỳ lương: mức đóng từng người (người lao động + công ty), phụ cấp, tiền ăn, kèm bảng tỷ lệ đang dùng và trạng thái xác nhận. Chỉ Quản trị/Kỹ thuật. */
 export default async function TrangBhxhPhuCap({ searchParams }: { searchParams: Promise<{ ky?: string }> }) {
-  await yeuCauVaiTro(["admin", "ky_thuat"]);
+  await yeuCauCongLuong();
   const sp = await searchParams;
   const db = dbHr();
   const [{ data: kyDs }, { data: thamSo }] = await Promise.all([

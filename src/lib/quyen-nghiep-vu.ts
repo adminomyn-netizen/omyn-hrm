@@ -1,7 +1,8 @@
 import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
-import { layNguoiDungDaDuyet } from "@/lib/auth";
+import { coQuyenCongLuongCua, layNguoiDungDaDuyet } from "@/lib/auth";
+import { DUONG_DAN_CONG_LUONG, laSoCongLuong } from "@/lib/cong-luong";
 import { dbHr } from "@/lib/hr-db";
 import { MANG_THEO_NHOM, quyenSauChucVu, tuTruongBoPhan, type Quyen, type QuyenMang } from "@/lib/quyen-mang";
 import { menuChinh } from "@/lib/nav";
@@ -24,9 +25,11 @@ async function quyenTheoKhoi(userId: string): Promise<{ quyen: QuyenMang; chucDa
 }
 const quyenCuaNguoi = cache(quyenTheoKhoi);
 
-/** Quyền của một người trên một sổ nghiệp vụ: `muc` = null nghĩa là không được vào; `xoa` = được xoá bản ghi. Quản trị/Kỹ thuật luôn đủ. */
-export async function quyenTrenSo(nd: NguoiCoVaiTro, nhomSo: string): Promise<{ muc: Quyen | null; xoa: boolean }> {
+/** Quyền của một người trên một sổ nghiệp vụ: `muc` = null nghĩa là không được vào; `xoa` = được xoá bản ghi. Quản trị/Kỹ thuật luôn đủ.
+ * `maSo` (mã /hr/<ma>) chỉ để mở sổ công lương cho người có cờ quyen_cong_luong: đủ quyền như Quản trị, xét theo MÃ sổ, không theo nhóm. */
+export async function quyenTrenSo(nd: NguoiCoVaiTro, nhomSo: string, maSo?: string): Promise<{ muc: Quyen | null; xoa: boolean }> {
   if (laQuanLy(nd)) return { muc: "nhap", xoa: true };
+  if (laSoCongLuong(maSo) && (await coQuyenCongLuongCua(nd))) return { muc: "nhap", xoa: true };
   const mang = MANG_THEO_NHOM[nhomSo];
   if (!mang) return { muc: null, xoa: false };
   const { quyen, chucDanh } = await quyenCuaNguoi(nd.id);
@@ -35,9 +38,9 @@ export async function quyenTrenSo(nd: NguoiCoVaiTro, nhomSo: string): Promise<{ 
 }
 
 /** Trang xem sổ nghiệp vụ: không có quyền thì đưa về trang Chấm công như các trang quản lý khác. */
-export async function yeuCauQuyenSo(nhomSo: string) {
+export async function yeuCauQuyenSo(nhomSo: string, maSo?: string) {
   const nd = await layNguoiDungDaDuyet();
-  const q = await quyenTrenSo(nd, nhomSo);
+  const q = await quyenTrenSo(nd, nhomSo, maSo);
   if (!q.muc) redirect("/cham-cong");
   return { nd, ...q, chiXem: q.muc === "xem" };
 }
@@ -45,6 +48,8 @@ export async function yeuCauQuyenSo(nhomSo: string) {
 /** Đường dẫn menu nghiệp vụ mà nhân viên này được mở (Quản trị/Kỹ thuật đã thấy hết nên không cần). */
 export async function duongDanDuocMo(nd: NguoiCoVaiTro): Promise<string[] | undefined> {
   if (laQuanLy(nd)) return undefined;
-  const { quyen } = await quyenCuaNguoi(nd.id);
-  return menuChinh.filter((m) => quyen[MANG_THEO_NHOM[m.nhom]]).map((m) => m.duong_dan);
+  const [{ quyen }, congLuong] = await Promise.all([quyenCuaNguoi(nd.id), coQuyenCongLuongCua(nd)]);
+  const theoKhoi = menuChinh.filter((m) => quyen[MANG_THEO_NHOM[m.nhom]]).map((m) => m.duong_dan);
+  // Người được mở quyền công lương thấy thêm các màn công lương (chị Lâm 11/12/2026).
+  return congLuong ? [...new Set([...theoKhoi, ...DUONG_DAN_CONG_LUONG])] : theoKhoi;
 }

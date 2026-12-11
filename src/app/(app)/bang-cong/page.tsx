@@ -1,14 +1,12 @@
 export const dynamic = "force-dynamic";
 
-import { redirect } from "next/navigation";
-import { layNguoiDungDaDuyet } from "@/lib/auth";
+import { yeuCauCongLuong } from "@/lib/auth";
 import { layBangCongThang } from "@/lib/bang-cong";
 import { thangHienTaiHCM } from "@/lib/data";
 import { BangCongThang } from "@/components/bang-cong/BangCongThang";
 
 export default async function TrangBangCong({ searchParams }: { searchParams: Promise<{ nam?: string; thang?: string }> }) {
-  const nd = await layNguoiDungDaDuyet();
-  if (nd.vaiTro !== "admin" && nd.vaiTro !== "ky_thuat") redirect("/cham-cong");
+  await yeuCauCongLuong();
   const macDinh = thangHienTaiHCM();
   const { nam: n, thang: t } = await searchParams;
   const nam = Number(n) >= 2024 && Number(n) <= 2100 ? Number(n) : macDinh.nam;

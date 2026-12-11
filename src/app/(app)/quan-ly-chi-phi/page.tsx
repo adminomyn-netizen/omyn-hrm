@@ -1,6 +1,6 @@
 export const dynamic = "force-dynamic";
 
-import { yeuCauVaiTro } from "@/lib/auth";
+import { yeuCauCongLuong } from "@/lib/auth";
 import { TieuDeTrang } from "@/components/ui/TieuDeTrang";
 import { dbHr } from "@/lib/hr-db";
 import { layDuLieuLuongBc } from "@/lib/bao-cao-luong-data";
@@ -12,7 +12,7 @@ const thangKy = (k: { thang: number; nam: number }) => `${k.nam}-${String(k.than
 
 /** Chi phí nhân sự: mỗi kỳ lương gồm lương + bảo hiểm công ty đóng + đào tạo cùng tháng; thêm thực chi tuyển dụng đã ghi ở Sổ tuyển dụng. Chỉ Quản trị/Kỹ thuật. */
 export default async function TrangQuanLyChiPhi() {
-  await yeuCauVaiTro(["admin", "ky_thuat"]);
+  await yeuCauCongLuong();
   const db = dbHr();
   const [{ ky, dong }, kh, dt, td] = await Promise.all([
     layDuLieuLuongBc(),

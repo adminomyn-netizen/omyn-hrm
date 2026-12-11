@@ -1,6 +1,6 @@
 export const dynamic = "force-dynamic";
 
-import { yeuCauVaiTro } from "@/lib/auth";
+import { yeuCauCongLuong } from "@/lib/auth";
 import { TieuDeTrang } from "@/components/ui/TieuDeTrang";
 import { NhanTrangThai } from "@/components/ui/NhanTrangThai";
 import { dbHr } from "@/lib/hr-db";
@@ -9,7 +9,7 @@ import { GHI_CHU_QUY_PHEP_MOI, namLamViecDen, tinhQuyPhep, type DonPhep } from "
 /** Quỹ phép năm của từng người (quy chế từ 01/12/2026): được hưởng cả năm, đã tích luỹ đến nay, phép tồn năm trước (dùng đến 31/03),
  * đã nghỉ, chờ duyệt, còn lại. Chỉ Quản trị/Kỹ thuật. */
 export default async function TrangQuyPhep({ searchParams }: { searchParams: Promise<{ nam?: string }> }) {
-  await yeuCauVaiTro(["admin", "ky_thuat"]);
+  await yeuCauCongLuong();
   const sp = await searchParams;
   const homNay = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Ho_Chi_Minh" });
   const namNay = Number(homNay.slice(0, 4));

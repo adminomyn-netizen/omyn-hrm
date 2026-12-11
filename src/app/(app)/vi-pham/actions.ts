@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { layNguoiDungHienTai } from "@/lib/auth";
+import { coQuyenCongLuongCua, layNguoiDungHienTai } from "@/lib/auth";
 import { dbHr } from "@/lib/hr-db";
 import { ghiLichSuNhanSu } from "@/lib/nhan-su-lich-su";
 import { NGAY_HIEU_LUC_VI_PHAM, layDanhMucViPham, quetViPhamTuChamCong } from "@/lib/vi-pham";
@@ -14,7 +14,7 @@ const TRANG_THAI: Record<string, string> = { cho_xac_nhan: "Chờ xác nhận", 
 
 async function quanTri() {
   const nd = await layNguoiDungHienTai();
-  if (!nd || nd.phaiDoiMatKhau || !["admin", "ky_thuat"].includes(nd.vaiTro)) return null;
+  if (!nd || nd.phaiDoiMatKhau || !(await coQuyenCongLuongCua(nd))) return null;
   return nd;
 }
 const lamMoi = () => {

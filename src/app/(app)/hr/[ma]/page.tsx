@@ -28,7 +28,7 @@ export default async function TrangMucHr({
   const { ma } = await params;
   const muc = timMucHr(ma);
   if (!muc) notFound();
-  const { nd, chiXem: chiXemTheoKhoi, xoa } = await yeuCauQuyenSo(muc.nhom);
+  const { nd, chiXem: chiXemTheoKhoi, xoa } = await yeuCauQuyenSo(muc.nhom, muc.ma);
   const goc = muc.quayVe ?? (ma === "pd-danh-muc" ? { href: "/phe-duyet/lua-chon", nhan: "Lựa chọn trong phiếu" } : GOC_NHOM[muc.nhom]) ?? { href: "/trang-chu-nhan-su", nhan: "Trang chủ Nhân sự" };
   const chiXem = chiXemTheoKhoi || (!!muc.chiGiamDocSua && !(await laGiamDocTaiKhoan(nd.id)));
   const db = dbHr();

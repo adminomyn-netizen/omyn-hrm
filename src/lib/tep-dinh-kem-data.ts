@@ -25,7 +25,7 @@ export async function quyenTep(nd: { id: string; vaiTro: string }, man: string):
   if (!tt) return { muc: null, xoa: false };
   if (nd.vaiTro === "admin" || nd.vaiTro === "ky_thuat") return { muc: "nhap", xoa: true };
   if (!tt.nhom) return { muc: null, xoa: false };
-  const q = await quyenTrenSo(nd, tt.nhom);
+  const q = await quyenTrenSo(nd, tt.nhom, man);
   return { muc: q.muc, xoa: q.xoa };
 }
 

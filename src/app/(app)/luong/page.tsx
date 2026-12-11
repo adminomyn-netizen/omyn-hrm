@@ -5,7 +5,7 @@ import { TieuDeTrang } from "@/components/ui/TieuDeTrang";
 import { QuanLyLuong } from "@/components/luong/QuanLyLuong";
 import { PhieuLuongCuaToi, type PhieuView } from "@/components/luong/PhieuLuongCuaToi";
 import { layQuyPhep, layDongLuongCuaKy, layKyLuong, layNhanVienIdTheoUser, layPhieuLuongCuaToi, layThamSoLuong, layThoaThuanLuong } from "@/lib/data";
-import { layNguoiDungDaDuyet } from "@/lib/auth";
+import { coQuyenCongLuongCua, layNguoiDungDaDuyet } from "@/lib/auth";
 import { duocDuyetLuong } from "@/lib/luong/nguoi-duyet";
 import { dongBoKyTuHoSo } from "@/lib/luong/dong-bo-ky";
 import { THAM_SO_MAC_DINH, type ThamSo } from "@/lib/luong/tinh-luong";
@@ -15,9 +15,11 @@ import type { DongLuongView } from "@/components/luong/ChiTietDongLuong";
 
 export default async function TrangLuong({ searchParams }: { searchParams: Promise<{ ky?: string }> }) {
   const nd = await layNguoiDungDaDuyet();
+  // Quản trị/Kỹ thuật, hoặc nhân viên được mở quyền công lương (chị Lâm 11/12/2026: kế toán Nhài) thì xem màn quản lý lương đầy đủ.
+  const quanLyLuong = await coQuyenCongLuongCua(nd);
 
-  // Nhân viên: chỉ phiếu lương đã duyệt của chính mình.
-  if (nd.vaiTro === "nhan_vien") {
+  // Nhân viên thường: chỉ phiếu lương đã duyệt của chính mình.
+  if (!quanLyLuong && nd.vaiTro === "nhan_vien") {
     const nvId = await layNhanVienIdTheoUser(nd.id);
     const ds = nvId ? await layPhieuLuongCuaToi(nvId) : [];
     const phieu: PhieuView[] = ds.map((d) => ({
@@ -42,8 +44,8 @@ export default async function TrangLuong({ searchParams }: { searchParams: Promi
     );
   }
 
-  // Lương là dữ liệu nhạy cảm: chỉ Quản trị và Kỹ thuật (quyền cao nhất).
-  if (nd.vaiTro !== "admin" && nd.vaiTro !== "ky_thuat") redirect("/dashboard");
+  // Lương là dữ liệu nhạy cảm: chỉ Quản trị, Kỹ thuật và người được mở quyền công lương.
+  if (!quanLyLuong) redirect("/dashboard");
 
   const { ky: kyThamSo } = await searchParams;
   const [ky, thoaThuan, thamSoDs] = await Promise.all([layKyLuong(), layThoaThuanLuong(), layThamSoLuong()]);

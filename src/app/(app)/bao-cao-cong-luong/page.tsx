@@ -1,6 +1,6 @@
 export const dynamic = "force-dynamic";
 
-import { yeuCauVaiTro } from "@/lib/auth";
+import { yeuCauCongLuong } from "@/lib/auth";
 import { TieuDeTrang } from "@/components/ui/TieuDeTrang";
 import { layDuLieuLuongBc } from "@/lib/bao-cao-luong-data";
 import { quyLuongTheoKhoi, tongTheoKy } from "@/lib/bao-cao-luong";
@@ -10,7 +10,7 @@ const PT = (v: number | null) => (v === null ? "—" : `${v > 0 ? "+" : ""}${v.t
 
 /** Báo cáo công lương: tổng từng kỳ lương (người, thu nhập, thực lĩnh, bảo hiểm, thuế, chi phí công ty) và quỹ lương theo khối của kỳ mới nhất. Chỉ Quản trị/Kỹ thuật. */
 export default async function TrangBaoCaoCongLuong() {
-  await yeuCauVaiTro(["admin", "ky_thuat"]);
+  await yeuCauCongLuong();
   const { ky, dong } = await layDuLieuLuongBc();
   const ds = tongTheoKy(ky, dong);
   const moi = ds[ds.length - 1];

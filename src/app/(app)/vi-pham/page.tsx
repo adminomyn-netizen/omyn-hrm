@@ -1,6 +1,6 @@
 export const dynamic = "force-dynamic";
 
-import { yeuCauVaiTro } from "@/lib/auth";
+import { yeuCauCongLuong } from "@/lib/auth";
 import { dbHr } from "@/lib/hr-db";
 import { thangHienTaiHCM } from "@/lib/data";
 import { layDanhMucViPham, layViPhamThang, quetViPhamTuChamCong } from "@/lib/vi-pham";
@@ -8,7 +8,7 @@ import { GiamThuongViPham } from "@/components/vi-pham/GiamThuongViPham";
 
 /** Giảm thưởng theo lỗi vi phạm (Quy chế khen thưởng và xử lý vi phạm Omyn, từ 01/12/2026). Chỉ Quản trị/Kỹ thuật. */
 export default async function TrangViPham({ searchParams }: { searchParams: Promise<{ nam?: string; thang?: string }> }) {
-  await yeuCauVaiTro(["admin", "ky_thuat"]);
+  await yeuCauCongLuong();
   const macDinh = thangHienTaiHCM();
   const { nam: n, thang: t } = await searchParams;
   const nam = Number(n) >= 2024 && Number(n) <= 2100 ? Number(n) : macDinh.nam;

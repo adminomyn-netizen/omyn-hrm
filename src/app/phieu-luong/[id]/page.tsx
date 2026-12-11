@@ -1,7 +1,7 @@
 export const dynamic = "force-dynamic";
 
 import { notFound } from "next/navigation";
-import { layNguoiDungDaDuyet } from "@/lib/auth";
+import { coQuyenCongLuongCua, layNguoiDungDaDuyet } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { tienVN } from "@/lib/dinh-dang";
 import { NutIn } from "@/components/luong/NutIn";
@@ -26,7 +26,7 @@ export default async function TrangPhieuLuong({ params }: { params: Promise<{ id
     .eq("id", id)
     .maybeSingle();
   if (!p || !p.ky || !p.nhan_vien) notFound();
-  const quanLy = nd.vaiTro === "admin" || nd.vaiTro === "ky_thuat";
+  const quanLy = await coQuyenCongLuongCua(nd);
   if (!quanLy && !(nd.vaiTro === "nhan_vien" && p.nhan_vien.user_id === nd.id && ["da_duyet", "da_chi"].includes(p.ky.trang_thai))) notFound();
 
   const thu: [string, number][] = [
