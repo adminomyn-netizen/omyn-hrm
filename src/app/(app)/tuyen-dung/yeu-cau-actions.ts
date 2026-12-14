@@ -94,7 +94,7 @@ export async function taoTinTuYeuCau(fd: FormData): Promise<KetQua & { tinId?: s
   return { ok: true, tinId: tin.id };
 }
 
-/** Ghi lại một lần đăng tin lên một kênh (link bài + chi phí). Không xoá được, chỉ "gỡ" để giữ số chi phí đã tiêu. */
+/** Ghi lại một lần đăng tin lên một kênh (link bài + chi phí); có `id` = sửa lần đăng đó (chị Phượng 14/12/2026). Không xoá được, chỉ "gỡ" để giữ số chi phí đã tiêu. */
 export async function ghiKenhDang(fd: FormData): Promise<KetQua> {
   const nd = await layNguoiDungHienTai();
   if (!nd || !(await quanTri())) return KHONG_QUYEN;
@@ -108,6 +108,25 @@ export async function ghiKenhDang(fd: FormData): Promise<KetQua> {
   if (link && !/^https?:\/\/\S+$/i.test(link)) return { loi: "Link bài cần bắt đầu bằng http:// hoặc https://." };
   if (ngayDang && !ngay(ngayDang)) return { loi: "Ngày đăng chưa đúng." };
   if (!Number.isInteger(chiPhi) || chiPhi < 0 || chiPhi > 10_000_000_000) return { loi: "Chi phí là số nguyên đồng, không âm." };
+  const id = chuoi(fd, "id", 40);
+  if (id) {
+    if (!uuid(id)) return { loi: "Thiếu mã lần đăng." };
+    const db = createAdminClient();
+    const { data: cu } = await db.from("dang_tin_kenh").select("kenh, link_bai, ngay_dang, chi_phi, ghi_chu").eq("id", id).maybeSingle();
+    if (!cu) return { loi: "Không tìm thấy lần đăng này." };
+    const ghiChu = chuoi(fd, "ghi_chu", 500) || null;
+    // Giữ dấu vết: chi phí/kênh cũ ghi vào ghi chú khi đổi, để báo cáo chi phí không mất lịch sử.
+    const doi: string[] = [];
+    if (cu.kenh !== kenh) doi.push(`kênh ${cu.kenh}`);
+    if (Number(cu.chi_phi) !== chiPhi) doi.push(`chi phí ${Number(cu.chi_phi).toLocaleString("vi-VN")}đ`);
+    const vet = doi.length ? `[${new Date().toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })} ${nd.hoTen} sửa, trước: ${doi.join(", ")}]` : "";
+    const { error } = await db.from("dang_tin_kenh").update({
+      kenh, link_bai: link || null, ngay_dang: ngayDang || cu.ngay_dang, chi_phi: chiPhi, ghi_chu: [ghiChu, vet].filter(Boolean).join(" ").slice(0, 1000) || null,
+    }).eq("id", id);
+    if (error) return { loi: "Chưa sửa được lần đăng. Thử lại sau." };
+    lamMoi();
+    return { ok: true };
+  }
   const nhanVienId = await layNhanVienIdTheoUser(nd.id);
   const { error } = await createAdminClient().from("dang_tin_kenh").insert({
     tin_tuyen_dung_id: tinId, kenh, link_bai: link || null, ngay_dang: ngayDang || undefined, chi_phi: chiPhi, ghi_chu: chuoi(fd, "ghi_chu", 500) || null, nguoi_dang_id: nhanVienId,
@@ -123,6 +142,18 @@ export async function goKenhDang(fd: FormData): Promise<KetQua> {
   if (!uuid(id)) return { loi: "Thiếu mã." };
   const { error } = await createAdminClient().from("dang_tin_kenh").update({ trang_thai: "Đã gỡ" }).eq("id", id);
   if (error) return { loi: "Chưa gỡ được. Thử lại sau." };
+  lamMoi();
+  return { ok: true };
+}
+
+/** Lưu nội dung bài đăng sửa tay cho một tin (chị Phượng 14/12/2026). Gửi trống = quay về bản tự soạn. */
+export async function luuBaiDang(fd: FormData): Promise<KetQua> {
+  if (!(await quanTri())) return KHONG_QUYEN;
+  const tinId = chuoi(fd, "tin_id", 40);
+  if (!uuid(tinId)) return { loi: "Thiếu tin tuyển dụng." };
+  const bai = chuoi(fd, "bai_dang", 8000);
+  const { error } = await createAdminClient().from("tin_tuyen_dung").update({ bai_dang: bai || null }).eq("id", tinId);
+  if (error) return { loi: "Chưa lưu được bài đăng. Thử lại sau." };
   lamMoi();
   return { ok: true };
 }

@@ -18,7 +18,7 @@ import { doiBuocUngVien, xoaTin, xoaUngVien } from "@/app/(app)/tuyen-dung/actio
 import { BUOC_UNG_VIEN } from "@/lib/tuyen-dung";
 import { ngayVN } from "@/lib/dinh-dang";
 
-export type Tin = TinCoSan & { khoi_ten: string };
+export type Tin = TinCoSan & { khoi_ten: string; bai_dang?: string | null };
 
 const DANG_PV = ["Hẹn phỏng vấn", "Vòng 1", "Vòng 2", "Đề nghị"];
 const sacBuoc = (b: string): Sac => SAC_BUOC_UNG_VIEN[b] ?? "xam";
@@ -181,7 +181,7 @@ export function DanhSachTuyenDung({
           {tinChon && (
             <KenhDangTin
               key={tinChon.id}
-              tin={{ id: tinChon.id, vi_tri: tinChon.vi_tri, so_luong_can: tinChon.so_luong_can, khoi_ten: tinChon.khoi_ten, han_nop: tinChon.han_nop, mo_ta: tinChon.mo_ta }}
+              tin={{ id: tinChon.id, vi_tri: tinChon.vi_tri, so_luong_can: tinChon.so_luong_can, khoi_ten: tinChon.khoi_ten, han_nop: tinChon.han_nop, mo_ta: tinChon.mo_ta, bai_dang: tinChon.bai_dang }}
               kenh={kenh.filter((k) => k.tin_tuyen_dung_id === tinChon.id)}
             />
           )}

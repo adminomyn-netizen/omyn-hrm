@@ -1122,6 +1122,7 @@ export type Database = {
       tin_tuyen_dung: {
         Row: {
           created_at: string
+          bai_dang: string | null
           han_nop: string | null
           id: string
           khoi_id: string | null
@@ -1133,6 +1134,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          bai_dang?: string | null
           han_nop?: string | null
           id?: string
           khoi_id?: string | null
@@ -1144,6 +1146,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          bai_dang?: string | null
           han_nop?: string | null
           id?: string
           khoi_id?: string | null

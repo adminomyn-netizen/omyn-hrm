@@ -383,7 +383,7 @@ export async function layTuyenDungDayDu() {
   const [tin, uv] = await Promise.all([
     supabase
       .from("tin_tuyen_dung")
-      .select("id, vi_tri, khoi_id, so_luong_can, trang_thai, mo_ta, han_nop, yeu_cau_id, created_at, khoi(ten)")
+      .select("id, vi_tri, khoi_id, so_luong_can, trang_thai, mo_ta, han_nop, bai_dang, yeu_cau_id, created_at, khoi(ten)")
       .order("created_at", { ascending: false }),
     supabase
       .from("ung_vien")
