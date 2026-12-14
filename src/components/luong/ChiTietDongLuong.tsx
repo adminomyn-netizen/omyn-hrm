@@ -12,6 +12,8 @@ import { NgayChon } from "@/components/ui/NgayChon";
 
 export type DongLuongView = {
   id: string; ho_ten: string; chuc_danh: string; khoi_ten: string;
+  /** Lấy từ hồ sơ cá nhân, để làm lệnh chuyển khoản. */
+  ngan_hang?: string; so_tai_khoan?: string;
   luong_thoa_thuan: number; ty_le_kpi: number; thu_viec: boolean; khau_tru_10?: boolean; cong_thu_viec?: number | string | null; ngay_chinh_thuc?: string | null; cong_chuan: number; cong_huong: number; ngay_lam: number; ty_le_ht_kpi: number;
   phu_cap: number; phu_cap_mien_thue: boolean; an_ca: boolean; dong_bh: boolean; so_nguoi_phu_thuoc: number;
   gio_ot_thuong: number; gio_ot_nghi_tuan: number; gio_ot_le: number; hoa_hong: number; thuong_khac: number; khau_tru_khac: number; ghi_chu: string | null; giam_tru_kpi?: number | string | null;

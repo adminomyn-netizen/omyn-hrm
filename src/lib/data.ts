@@ -708,11 +708,18 @@ export async function layKyLuong() {
 export async function layDongLuongCuaKy(kyId: string) {
   const { data, error } = await createAdminClient()
     .from("bang_luong")
-    .select("*, nhan_vien(ho_ten, chuc_danh, ma_nhan_vien, khoi(ten))")
+    .select("*, nhan_vien(ho_ten, chuc_danh, ma_nhan_vien, khoi(ten), ho_so_ca_nhan(ngan_hang, so_tai_khoan))")
     .eq("ky_luong_id", kyId);
   if (error) throw error;
   return data
-    .map((d) => ({ ...d, ho_ten: d.nhan_vien?.ho_ten ?? "", chuc_danh: d.nhan_vien?.chuc_danh ?? "", khoi_ten: d.nhan_vien?.khoi?.ten ?? "" }))
+    .map((d) => {
+      // Số TK + ngân hàng lấy thẳng từ hồ sơ cá nhân (chị Lâm 14/12/2026: kế toán làm lệnh chuyển lương lấy ở đây).
+      const hs = d.nhan_vien?.ho_so_ca_nhan;
+      return {
+        ...d, ho_ten: d.nhan_vien?.ho_ten ?? "", chuc_danh: d.nhan_vien?.chuc_danh ?? "", khoi_ten: d.nhan_vien?.khoi?.ten ?? "",
+        ngan_hang: (hs?.ngan_hang ?? "").trim(), so_tai_khoan: (hs?.so_tai_khoan ?? "").trim(),
+      };
+    })
     .sort((a, b) => a.ho_ten.localeCompare(b.ho_ten, "vi"));
 }
 

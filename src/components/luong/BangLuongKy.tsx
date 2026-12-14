@@ -122,6 +122,9 @@ export function BangLuongKy({ ky, chon, dong, thamSo, duocDuyet }: { ky: KyView[
             <h2 className="text-[15px] font-semibold text-muc">Chi tiết · {kyChon.ten_ky}</h2>
             <div className="flex flex-wrap items-center gap-3">
               {dong.length > 0 && <a href={`/api/xuat/bang-luong?ky=${kyChon.id}`} className={NUT_CHU} download>Xuất Excel</a>}
+              {dong.length > 0 && ["da_duyet", "da_chi"].includes(kyChon.trang_thai) && (
+                <a href={`/api/xuat/lenh-chuyen-khoan?ky=${kyChon.id}`} className={NUT_CHU} download title="Số tài khoản và ngân hàng lấy từ hồ sơ cá nhân">Lệnh chuyển khoản</a>
+              )}
               {suaDuoc && kyChon.trang_thai === "da_lap" && (
                 <>
                   <button type="button" className={NUT_CHU} disabled={dangXuLy} onClick={() => chayKy(lapBangLuong)}>Lập thêm cho người mới</button>
@@ -137,6 +140,15 @@ export function BangLuongKy({ ky, chon, dong, thamSo, duocDuyet }: { ky: KyView[
               )}
             </div>
           </div>
+
+          {dong.length > 0 && (() => {
+            const thieu = dong.filter((d) => d.thuc_linh > 0 && !d.so_tai_khoan);
+            return thieu.length > 0 ? (
+              <p role="status" className="rounded-nho bg-loi-nen px-3 py-2.5 text-[14px] text-loi">
+                {thieu.length} người chưa có số tài khoản trong hồ sơ: {thieu.map((d) => d.ho_ten).join(", ")}. Bổ sung ở Hồ sơ nhân viên, mục Ngân hàng và Số tài khoản.
+              </p>
+            ) : null;
+          })()}
 
           <div className="overflow-x-auto">
             <table className="w-full min-w-[820px] text-left text-[14px]">
@@ -157,6 +169,7 @@ export function BangLuongKy({ ky, chon, dong, thamSo, duocDuyet }: { ky: KyView[
                     <td className="py-2 pr-4">
                       <div className="font-medium text-muc">{d.ho_ten} {d.thu_viec && <NhanTrangThai kieu="cho">Thử việc</NhanTrangThai>}</div>
                       <div className="text-[13px] text-muc-3">{[d.chuc_danh, d.khoi_ten].filter(Boolean).join(" · ")}</div>
+                      <div className="text-[13px] tabular-nums text-muc-3">{d.so_tai_khoan ? [d.so_tai_khoan, d.ngan_hang].filter(Boolean).join(" · ") : <span className="text-loi">Chưa có số tài khoản</span>}</div>
                     </td>
                     <td className="py-2 pr-4 text-right tabular-nums text-muc-2">{d.cong_huong}/{d.cong_chuan}</td>
                     <td className="py-2 pr-4 text-right tabular-nums text-muc-2">{tienVN(d.tong_thu_nhap)}</td>

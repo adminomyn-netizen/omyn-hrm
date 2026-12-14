@@ -40,10 +40,15 @@ export async function GET(req: NextRequest) {
     { t: "Thực lĩnh", w: 16, f: (d) => Number(d.thuc_linh) },
     { t: "BH công ty đóng", w: 15, f: (d) => Number(d.bh_cty) },
   ];
+  // Hai cột chữ cuối bảng: số TK + ngân hàng từ hồ sơ cá nhân (không cộng vào dòng tổng).
+  const COT_TK: { t: string; w: number; f: (d: (typeof dong)[number]) => string }[] = [
+    { t: "Số tài khoản", w: 20, f: (d) => d.so_tai_khoan },
+    { t: "Ngân hàng", w: 22, f: (d) => d.ngan_hang },
+  ];
   const ten = ky.nam && ky.thang ? `${ky.nam}-${String(ky.thang).padStart(2, "0")}` : "ky";
   return traXlsx(`bang-luong-${ten}.xlsx`, ky.ten_ky, (ws) => {
-    ws.addRow(["STT", ...COT.map((c) => c.t)]);
-    dong.forEach((d, i) => ws.addRow([i + 1, ...COT.map((c) => c.f(d))]));
+    ws.addRow(["STT", ...COT.map((c) => c.t), ...COT_TK.map((c) => c.t)]);
+    dong.forEach((d, i) => ws.addRow([i + 1, ...COT.map((c) => c.f(d)), ...COT_TK.map((c) => c.f(d))]));
     const cuoi = dong.length + 2;
     // dòng tổng: cộng các cột tiền (từ "Lương chức danh" trở đi), bỏ cột chữ và cột công
     ws.addRow(["", "Tổng cộng", "", "", "", "", ...COT.slice(5).map((c) => dong.reduce((t, d) => t + Number(c.f(d)), 0))]);
@@ -52,6 +57,11 @@ export async function GET(req: NextRequest) {
       const col = ws.getColumn(i + 2);
       col.width = c.w;
       if (i >= 3) col.numFmt = i <= 4 ? "0.0" : "#,##0";
+    });
+    COT_TK.forEach((c, i) => {
+      const col = ws.getColumn(COT.length + 2 + i);
+      col.width = c.w;
+      col.numFmt = "@";
     });
     dinhDangTieuDe(ws);
     dinhDangDuLieu(ws, 2, cuoi, true);
