@@ -35,6 +35,16 @@ export function hanGiaiDoan(gd: GiaiDoan, batDau: string, soNgay: number): strin
 export function ngayThuViec(batDau: string, homNay: string): number {
   return Math.round((new Date(`${homNay}T00:00:00Z`).getTime() - new Date(`${batDau}T00:00:00Z`).getTime()) / NGAY_MS) + 1;
 }
+/** Dòng "đang ở ngày ..." ở đầu lộ trình. Lộ trình theo bộ vị trí (việc có Ngày thứ) đếm như sheet: ngày làm việc,
+ * tức Ngày thứ lớn nhất của việc có hạn đến hôm nay, trên Ngày thứ cuối của bộ. Không có thì đếm ngày lịch như cũ. */
+export function dongNgayThu(nv: { ngayThu: number | null; han: string | null }[], ngayLich: number, soNgay: number, homNay: string): string {
+  if (ngayLich < 1) return "chưa tới ngày bắt đầu";
+  const coSo = nv.filter((n) => n.ngayThu && n.han) as { ngayThu: number; han: string }[];
+  if (!coSo.length) return `đang ở ngày ${Math.min(ngayLich, soNgay)}/${soNgay}`;
+  const tong = Math.max(...coSo.map((n) => n.ngayThu));
+  const toi = coSo.filter((n) => n.han <= homNay).map((n) => n.ngayThu);
+  return `đang ở ngày thứ ${toi.length ? Math.max(...toi) : 1}/${tong} (ngày làm việc)`;
+}
 export const homNayVN = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Ho_Chi_Minh" });
 
 /** Chuẩn hoá để so vị trí: bỏ dấu, đ → d, chữ thường, gộp khoảng trắng. */

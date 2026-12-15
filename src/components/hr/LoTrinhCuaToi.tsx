@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
 import { tuCapNhatViec } from "@/app/(app)/lo-trinh-cua-toi/actions";
 import { nhomViec, type NhiemVu } from "@/components/hr/OnboardingChiTiet";
+import { dongNgayThu } from "@/lib/onboarding";
 import { NUT_CHINH, NUT_PHU, O_NHAP, O_NHIEU_DONG } from "@/components/ui/dinh-dang";
 
 const NGAY = (s: string | null) => (s ? s.split("-").reverse().join("/") : "");
@@ -33,7 +34,7 @@ export function LoTrinhCuaToi({ batDau, soNgay, ngayThu, nhiemVu }: { batDau: st
   return (
     <div className="space-y-8">
       <section className="the-noi rounded-nho border border-vien bg-giay-sang p-5">
-        <p className="text-[14px] text-muc-2">Bắt đầu {NGAY(batDau)} · {ngayThu < 1 ? "chưa tới ngày bắt đầu" : `đang ở ngày ${Math.min(ngayThu, soNgay)}/${soNgay}`}</p>
+        <p className="text-[14px] text-muc-2">Bắt đầu {NGAY(batDau)} · {dongNgayThu(nhiemVu, ngayThu, soNgay, hnIso)}</p>
         <div className="mt-4">
           <div className="mb-1.5 flex justify-between text-[13px] text-muc-3"><span>Tiến độ của bạn</span><span>{xong}/{tong} việc · {pct}%</span></div>
           <div className="h-2.5 overflow-hidden rounded-tag bg-giay-tram" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><div className="h-full rounded-tag transition-[width]" style={{ width: `${pct}%`, background: "var(--gradient-vang)" }} /></div>

@@ -9,7 +9,7 @@ import { Gat } from "@/components/ui/Gat";
 import { NgayChon } from "@/components/ui/NgayChon";
 import { NhanTrangThai } from "@/components/ui/NhanTrangThai";
 import { NHAN_O, NUT_CHINH, NUT_CHU_NGUY, NUT_PHU, O_NHAP, O_NHIEU_DONG } from "@/components/ui/dinh-dang";
-import { GIAI_DOAN, TINH_TRANG_ONB, TT_HO_SO } from "@/lib/onboarding";
+import { GIAI_DOAN, TINH_TRANG_ONB, TT_HO_SO, dongNgayThu, homNayVN } from "@/lib/onboarding";
 
 type Tra = { id: string; ten: string };
 export type NhiemVu = {
@@ -53,7 +53,7 @@ export function OnboardingChiTiet({ onb, nhiemVu, danhGia, nv, boLoTrinh }: { on
       <section className="the-noi rounded-nho border border-vien bg-giay-sang p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div><p className="text-[13px] text-muc-3">{onb.viTri ?? "Chưa có vị trí"}{onb.email ? ` · ${onb.email}` : ""}{onb.dienThoai ? ` · ${onb.dienThoai}` : ""}</p>
-            <p className="mt-1 text-[14px] text-muc-2">Bắt đầu {NGAY(onb.batDau)} · {onb.ngayThu < 1 ? "chưa tới ngày bắt đầu" : `đang ở ngày ${Math.min(onb.ngayThu, onb.soNgay)}/${onb.soNgay}`}</p></div>
+            <p className="mt-1 text-[14px] text-muc-2">Bắt đầu {NGAY(onb.batDau)} · {dongNgayThu(nhiemVu, onb.ngayThu, onb.soNgay, homNayVN())}</p></div>
           <NhanTrangThai kieu={onb.tinhTrang.startsWith("Đạt") ? "tot" : onb.tinhTrang === "Đang thử việc" ? "cho" : "tram"}>{onb.tinhTrang}</NhanTrangThai>
         </div>
         <div className="mt-4">
