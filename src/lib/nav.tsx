@@ -195,7 +195,7 @@ const menuGoc: MucMenu[] = [
     nhom: "Nhân sự",
     phan: 5,
     icon: BookOpen,
-    moTa: "Cơ chế, nội quy và các loại hợp đồng, phụ lục: xem và tải về.",
+    moTa: "Cơ chế, nội quy, quy chế các bộ phận, biểu mẫu chung và hợp đồng, phụ lục: xem và tải về.",
   },
   {
     ten: "KPI và đánh giá",
@@ -750,6 +750,13 @@ const menuGoc: MucMenu[] = [
     icon: Building2,
     chiVaiTro: CHI_QUAN_LY,
     moTa: "Danh sách nhà cung cấp hàng nhập, chủ yếu Hàn Quốc.",
+  },
+  {
+    ten: "Quy chế & biểu mẫu tài chính",
+    duong_dan: "/tai-chinh/quy-che-bieu-mau",
+    nhom: "Tài chính & Kho",
+    icon: BookOpen,
+    moTa: "Quy chế tài chính – kế toán, kho và biểu mẫu đề nghị thanh toán, tạm ứng, phiếu thu chi, nhập xuất kho: xem và tải về.",
   },
   {
     ten: "Số dư phải trả nhà cung cấp",

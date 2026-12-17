@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Chon } from "@/components/ui/Chon";
 import { NHAN_O, NUT_CHINH, NUT_CHU, NUT_CHU_NGUY } from "@/components/ui/dinh-dang";
 import { dungLuong } from "@/lib/tep-dinh-kem";
-import { NHOM_NOI_QUY, kiemTepNoiQuy } from "@/lib/noi-quy";
+import { kiemTepNoiQuy, nhomCuaKhoi, type KhoiNoiQuy } from "@/lib/noi-quy";
 import { layLinkNoiQuy, taoLinkNoiQuy, xacNhanNoiQuy, xoaNoiQuy } from "@/app/(app)/noi-quy/actions";
 
 export type TaiLieu = { id: string; loai: string; ten: string; ghiChu: string; tenTep: string; kichThuoc: number; nguoiTai: string; taoLuc: string };
@@ -13,12 +13,13 @@ export type TaiLieu = { id: string; loai: string; ten: string; ghiChu: string; t
 const O = "w-full rounded-nho border border-vien bg-giay-sang px-3 py-2.5 text-[15px] text-muc placeholder:text-muc-3";
 const ngay = (s: string) => new Date(s).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
 
-export function NoiQuyBang({ ds, quanLy }: { ds: TaiLieu[]; quanLy: boolean }) {
+export function NoiQuyBang({ ds, quanLy, khoi = "hr" }: { ds: TaiLieu[]; quanLy: boolean; khoi?: KhoiNoiQuy }) {
+  const nhom = nhomCuaKhoi(khoi);
   const router = useRouter();
   const [dangXuLy, startXuLy] = useTransition();
   const [loi, setLoi] = useState<string | undefined>();
   const [tb, setTb] = useState<string | undefined>();
-  const [loai, setLoai] = useState<string>(NHOM_NOI_QUY[0].luuLoai);
+  const [loai, setLoai] = useState<string>(nhom[0].luuLoai);
   const [ten, setTen] = useState("");
   const [ghiChu, setGhiChu] = useState("");
   const [tep, setTep] = useState<File | null>(null);
@@ -84,7 +85,7 @@ export function NoiQuyBang({ ds, quanLy }: { ds: TaiLieu[]; quanLy: boolean }) {
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <div>
               <span className={`${NHAN_O} block`}>Nhóm tài liệu</span>
-              <Chon giaTri={loai} onDoi={setLoai} luaChon={NHOM_NOI_QUY.map((n) => ({ gia_tri: n.luuLoai, nhan: n.ten }))} />
+              <Chon giaTri={loai} onDoi={setLoai} luaChon={nhom.map((n) => ({ gia_tri: n.luuLoai, nhan: n.ten }))} />
             </div>
             <div>
               <label htmlFor="nq-ten" className={NHAN_O}>Tên tài liệu *</label>
@@ -107,7 +108,7 @@ export function NoiQuyBang({ ds, quanLy }: { ds: TaiLieu[]; quanLy: boolean }) {
 
       {(loi || tb) && <div role={loi ? "alert" : "status"} className={`rounded-nho px-3 py-2.5 text-[14px] ${loi ? "bg-loi-nen text-loi" : "bg-nhan-nhat text-nhan-dam"}`}>{loi ?? tb}</div>}
 
-      {NHOM_NOI_QUY.map((l) => {
+      {nhom.map((l) => {
         const ds2 = cuaNhom(l.loai);
         if (ds2.length === 0 && !quanLy) return null;
         return (

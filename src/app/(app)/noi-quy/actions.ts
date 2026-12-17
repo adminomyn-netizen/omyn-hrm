@@ -59,6 +59,7 @@ export async function xacNhanNoiQuy(v: { loai: string; ten: string; ghiChu: stri
   }
   await db.from("nhat_ky").insert({ nguoi_thuc_hien: nd.id, bang: "noi_quy_tai_lieu", hanh_dong: "TAI_LEN", ban_ghi: dong.id, truoc: null, sau: { ten, loai: v.loai, tep: chuanHoaChu(v.tenTep, 200) } });
   revalidatePath("/noi-quy");
+  revalidatePath("/tai-chinh/quy-che-bieu-mau");
   return { ok: true };
 }
 
@@ -74,6 +75,7 @@ export async function xoaNoiQuy(id: string): Promise<Loi | { ok: true }> {
   await kho().remove([t.duong_dan as string]);
   await db.from("nhat_ky").insert({ nguoi_thuc_hien: nd.id, bang: "noi_quy_tai_lieu", hanh_dong: "XOA", ban_ghi: id, truoc: { ten: t.ten, loai: t.loai }, sau: null });
   revalidatePath("/noi-quy");
+  revalidatePath("/tai-chinh/quy-che-bieu-mau");
   return { ok: true };
 }
 

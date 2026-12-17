@@ -25,8 +25,8 @@ export default async function TrangNoiQuy() {
   }));
   return (
     <>
-      <TieuDeTrang tieuDe="Nội quy & chính sách" phu="Cơ chế, nội quy và các loại hợp đồng, phụ lục. Bấm Tải về để xem." />
-      <NoiQuyBang ds={ds} quanLy={duocQuanLyNoiQuy(nd.vaiTro)} />
+      <TieuDeTrang tieuDe="Nội quy & chính sách" phu="Cơ chế, nội quy, quy chế các bộ phận, biểu mẫu chung và hợp đồng, phụ lục. Quy chế, biểu mẫu tài chính ở mục Tài chính & Kho. Bấm Tải về để xem." />
+      <NoiQuyBang ds={ds} quanLy={duocQuanLyNoiQuy(nd.vaiTro)} khoi="hr" />
     </>
   );
 }
