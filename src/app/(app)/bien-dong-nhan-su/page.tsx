@@ -3,13 +3,25 @@ export const dynamic = "force-dynamic";
 import { yeuCauVaiTro } from "@/lib/auth";
 import { TieuDeTrang } from "@/components/ui/TieuDeTrang";
 import { layBienDong } from "@/lib/bien-dong-data";
+import { dbHr, docTatCa } from "@/lib/hr-db";
+import { NhatKyBienDong, type DongBienDong } from "@/components/bien-dong/NhatKyBienDong";
+
+type DongDb = { id: string; ngay: string; nhan_vien_id: string; loai: string; noi_dung: string | null; bao_bhxh: string | null; ghi_chu: string | null; tao_luc: string; nhan_vien: { ho_ten: string; khoi: { ten: string } | null } | null };
 
 const nhanThang = (t: string) => `${t.slice(5)}/${t.slice(0, 4)}`;
 
-/** Biến động nhân sự 12 tháng gần nhất: đầu kỳ, vào, ra, cuối kỳ. Số "ra" lấy từ hồ sơ nghỉ việc đã đóng. Chỉ Quản trị/Kỹ thuật. */
+/** Biến động nhân sự 12 tháng gần nhất: đầu kỳ, vào, ra, cuối kỳ. Số "ra" lấy từ hồ sơ nghỉ việc đã đóng.
+ * Bên dưới là Nhật ký biến động (thay bảng tính "Biến động nhân sự 2026"), mới nhất lên đầu. Chỉ Quản trị/Kỹ thuật. */
 export default async function TrangBienDong() {
   await yeuCauVaiTro(["admin", "ky_thuat"]);
-  const kq = await layBienDong();
+  const [kq, nhatKy, nv] = await Promise.all([
+    layBienDong(),
+    docTatCa<DongDb>("bien_dong_nhan_su", "id, ngay, nhan_vien_id, loai, noi_dung, bao_bhxh, ghi_chu, tao_luc, nhan_vien(ho_ten, khoi(ten))", (q) => q.is("xoa_luc", null)),
+    dbHr().from("nhan_vien").select("id, ho_ten, trang_thai").order("ho_ten"),
+  ]);
+  const ds: DongBienDong[] = [...nhatKy]
+    .sort((a, b) => b.ngay.localeCompare(a.ngay) || b.tao_luc.localeCompare(a.tao_luc))
+    .map((d) => ({ id: d.id, ngay: d.ngay, nhanVienId: d.nhan_vien_id, hoTen: d.nhan_vien?.ho_ten ?? "?", khoi: d.nhan_vien?.khoi?.ten ?? null, loai: d.loai, noiDung: d.noi_dung, baoBhxh: d.bao_bhxh, ghiChu: d.ghi_chu }));
   return (
     <>
       <TieuDeTrang tieuDe="Biến động nhân sự" phu={`12 tháng gần nhất: vào ${kq.tongVao}, ra ${kq.tongRa}. Số người ra tính theo hồ sơ nghỉ việc đã đóng.`} />
@@ -34,6 +46,7 @@ export default async function TrangBienDong() {
           </tbody>
         </table>
       </div>
+      <NhatKyBienDong ds={ds} nhanVien={(nv.data ?? []) as { id: string; ho_ten: string; trang_thai: string | null }[]} />
     </>
   );
 }
