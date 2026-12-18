@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { ChuyenCheDo } from "./ChuyenCheDo";
 import { BatThongBao } from "./BatThongBao";
+import { CaiUngDung } from "./CaiUngDung";
 import { TimKiem } from "./TimKiem";
 import { datChuaDoc, datDemMenu } from "@/lib/dem-menu";
 
@@ -418,6 +419,7 @@ function MenuAvatar({
             </div>
           </div>
           <BatThongBao />
+          <CaiUngDung kieu="menu" />
           <ChuyenCheDo />
           <div className="border-t border-vien p-2">
             <button

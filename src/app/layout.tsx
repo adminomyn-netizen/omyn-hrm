@@ -13,6 +13,8 @@ const beVietnam = Be_Vietnam_Pro({
 export const metadata: Metadata = {
   title: "OMYN · Nhân sự",
   description: "Hệ thống quản trị nhân sự nội bộ của OMYN Cosmetics",
+  // iPhone: mở từ màn hình chính thì chạy toàn màn hình như ứng dụng, tên dưới biểu tượng là "OMYN".
+  appleWebApp: { capable: true, title: "OMYN", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

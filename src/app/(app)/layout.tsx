@@ -6,6 +6,7 @@ import { DauTrang } from "@/components/layout/DauTrang";
 import { ThanhTabDuoi } from "@/components/layout/ThanhTabDuoi";
 import { duongDanDuocMo } from "@/lib/quyen-nghiep-vu";
 import { ThanhTabCum } from "@/components/layout/ThanhTabCum";
+import { CaiUngDung } from "@/components/layout/CaiUngDung";
 
 /** Khung dùng chung cho mọi trang nội bộ. Layout KHÔNG dựng lại khi bấm đổi trang: menu và đầu trang đứng yên,
  * chỉ phần nội dung bên dưới đổi (kèm khung chờ loading.tsx hiện ngay lập tức). */
@@ -23,6 +24,7 @@ export default async function KhungUngDung({ children }: { children: React.React
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <main className="noi-dung-cuon min-h-0 flex-1 px-4 pb-8 pt-6 lg:px-10 lg:py-6">
             <ThanhTabCum vaiTro={nguoiDung.vaiTro} duocMo={duocMo} />
+            <CaiUngDung kieu="dai" />
             {children}
           </main>
           <ThanhTabDuoi vaiTro={nguoiDung.vaiTro} />
