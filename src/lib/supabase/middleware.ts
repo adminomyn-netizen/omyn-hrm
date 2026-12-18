@@ -42,6 +42,21 @@ export async function capNhatPhien(request: NextRequest) {
 
   const laTrangCongKhai = DUONG_DAN_CONG_KHAI.some((d) => request.nextUrl.pathname.startsWith(d));
 
+  // Chống vòng chuyển trang: JWT còn hạn nhưng phiên đã bị thu hồi (đổi mật khẩu, đăng xuất máy khác, xoá tài khoản)
+  // thì getClaims vẫn "có người" còn trang thật (getUser) lại "không có" → /dang-nhap ⇄ /dashboard mãi.
+  // Ở trang công khai, hỏi lại Auth; phiên chết thì xoá cookie đăng nhập và cho hiện màn Đăng nhập.
+  if (user && claimsDaDuyet && laTrangCongKhai) {
+    const { data } = await supabase.auth.getUser();
+    if (!data.user) {
+      const res = NextResponse.next({ request });
+      request.cookies
+        .getAll()
+        .filter((c) => c.name.startsWith("sb-"))
+        .forEach((c) => res.cookies.set(c.name, "", { path: "/", maxAge: 0 }));
+      return res;
+    }
+  }
+
   if (!user && !laTrangCongKhai) {
     const url = request.nextUrl.clone();
     url.pathname = "/dang-nhap";
