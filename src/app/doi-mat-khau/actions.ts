@@ -26,8 +26,8 @@ export async function doiMatKhauLanDau(_truoc: KetQuaDoiMatKhau, fd: FormData): 
   const admin = createAdminClient();
   const { data: tk } = await admin.auth.admin.getUserById(nguoiDung.id);
   if (!tk?.user) return { loi: "Không tìm thấy tài khoản." };
-  const conLai = { ...(tk.user.app_metadata ?? {}) } as Record<string, unknown>;
-  delete conLai.phai_doi_mat_khau;
+  // Supabase GỘP app_metadata (khoá bị bỏ đi vẫn giữ giá trị cũ) nên phải ghi rõ false, xoá khoá là cờ vẫn còn true.
+  const conLai = { ...(tk.user.app_metadata ?? {}), phai_doi_mat_khau: false } as Record<string, unknown>;
   const { error } = await admin.auth.admin.updateUserById(nguoiDung.id, { password: moi, app_metadata: conLai });
   if (error) return { loi: "Chưa đổi được mật khẩu. Thử lại sau." };
   redirect("/dashboard");
