@@ -203,6 +203,8 @@ export const HR_MUC: readonly MucHr[] = [
       { k: "muc_dich", nhan: "Mục đích đánh giá", kieu: "nhieu", rong: true },
       { k: "nguyen_tac", nhan: "Trách nhiệm và nguyên tắc đánh giá", kieu: "nhieu", rong: true },
       { k: "quy_trinh", nhan: "Quy trình đánh giá và thời gian", kieu: "nhieu", rong: true },
+      { k: "quy_kpi_pt", nhan: "Quỹ KPI (% lương thỏa thuận)", kieu: "so", mac: 5, khoang: [0, 100], goiY: "Dùng cho cơ chế chấm theo số việc (Phiếu chấm KPI tháng)" },
+      { k: "nguong_huong_pt", nhan: "Ngưỡng hưởng KPI (%)", kieu: "so", mac: 50, khoang: [0, 100], goiY: "Tổng tỷ lệ đạt dưới ngưỡng thì hưởng 0%" },
       { k: "hoat_dong", nhan: "Đang dùng", kieu: "co", mac: true },
     ],
   },

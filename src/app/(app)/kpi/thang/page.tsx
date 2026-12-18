@@ -42,6 +42,7 @@ export default async function TrangKpiThang({ searchParams }: { searchParams: Pr
         tieuDe="KPI theo vị trí (tháng)"
         phu={<><Link href="/kpi" className="text-nhan-dam hover:underline">← Thi đua KPI</Link><span className="mx-2 text-vien-dam">·</span>Tháng {thang.slice(5)}/{thang.slice(0, 4)} · điểm tối đa 100 = Σ (% hoàn thành × tỷ trọng)</>}
       >
+        {(admin || coChe.some((c) => c.cachTinh === "so_viec")) && <Link href="/kpi/phieu" className="h-10 rounded-nho border border-vien-dam px-4 text-[14px] font-medium leading-10 text-muc-2 hover:bg-giay-tram">Phiếu chấm KPI</Link>}
         {admin && <Link href="/hr/kpi-co-che" className="h-10 rounded-nho border border-vien-dam px-4 text-[14px] font-medium leading-10 text-muc-2 hover:bg-giay-tram">Thiết lập cơ chế</Link>}
       </TieuDeTrang>
       <nav aria-label="Chọn tháng" className="mb-4 flex flex-wrap gap-2">
@@ -65,12 +66,14 @@ export default async function TrangKpiThang({ searchParams }: { searchParams: Pr
       ) : (
         <div className="space-y-10">
           {khoi.map(({ c, nguoiCham, cuaToi }) => {
-            const form: NguoiChamForm[] = nguoiCham.map((n) => ({ id: n.id, ten: n.hoTen, cuaViTri: c.ten, nhom: c.nhom.map((h) => ({ id: h.id, ten: h.ten, tyTrong: h.tyTrong })), gia: Object.fromEntries(chamCua(n.id).map((x) => [x.nhomId, String(x.tyLe)])) }));
+            const soViec = c.cachTinh === "so_viec";
+            const form: NguoiChamForm[] = soViec ? [] : nguoiCham.map((n) => ({ id: n.id, ten: n.hoTen, cuaViTri: c.ten, nhom: c.nhom.map((h) => ({ id: h.id, ten: h.ten, tyTrong: h.tyTrong })), gia: Object.fromEntries(chamCua(n.id).map((x) => [x.nhomId, String(x.tyLe)])) }));
             const diemToi = cuaToi && toiRow ? diemThangCuaNguoi(chamCua(toiRow.id), c.nhom.length) : null;
             return (
               <section key={c.id} aria-label={c.ten} className="space-y-4">
                 <div>
                   <h2 className="chu-tieu-de text-[22px] text-muc">{c.ten}</h2>
+                  {soViec && <p className="mt-1 text-[13px] text-muc-2">Chấm theo số việc qua Phiếu chấm KPI tháng: tỷ lệ hưởng = tổng tỷ lệ đạt (dưới {SO(c.nguongHuongPt)}% thì 0%), quỹ KPI = {SO(c.quyKpiPt)}% lương thỏa thuận.</p>}
                   <p className="mt-1 text-[13px] text-muc-3">{c.nhanVienId ? <>Cơ chế riêng của <strong className="font-semibold text-muc-2">{tenNguoi.get(c.nhanVienId) ?? "nhân sự đã chọn"}</strong>.</> : <>Áp cho mọi người có chức danh “{c.ten}” chưa có cơ chế riêng.</>}</p>
                 </div>
                 <details className="the-noi rounded-nho border border-vien bg-giay-sang p-4">
@@ -105,8 +108,16 @@ export default async function TrangKpiThang({ searchParams }: { searchParams: Pr
                     </ul>
                   </div>
                 )}
+                {soViec && (cuaToi || nguoiCham.some((n) => n.id !== nen.toi.nhanVienId)) && (
+                  <ul className="flex flex-wrap gap-2.5">
+                    {cuaToi && toiRow && <li><Link href={`/kpi/phieu/${thang}/${toiRow.id}`} className="nut-vang inline-block h-10 rounded-nho px-4 text-[14px] leading-10">Phiếu của tôi tháng {thang.slice(5)}/{thang.slice(0, 4)}</Link></li>}
+                    {nguoiCham.filter((n) => n.id !== nen.toi.nhanVienId).map((n) => (
+                      <li key={n.id}><Link href={`/kpi/phieu/${thang}/${n.id}`} className="inline-block h-10 rounded-nho border border-vien-dam px-4 text-[14px] font-medium leading-10 text-muc-2 hover:bg-giay-tram">Phiếu chấm: {n.hoTen}</Link></li>
+                    ))}
+                  </ul>
+                )}
                 {form.length > 0 && <FormChamThang key={`${c.id}-${thang}`} thang={thang} nguoi={form} />}
-                {admin && form.length === 0 && c.nhom.length > 0 && <p className="text-[14px] text-muc-3">{c.nhanVienId ? "Người này chưa có trong danh sách đang làm nên chưa chấm được." : `Chưa có ai mang chức danh “${c.ten}” để chấm.`}</p>}
+                {admin && !soViec && form.length === 0 && c.nhom.length > 0 && <p className="text-[14px] text-muc-3">{c.nhanVienId ? "Người này chưa có trong danh sách đang làm nên chưa chấm được." : `Chưa có ai mang chức danh “${c.ten}” để chấm.`}</p>}
               </section>
             );
           })}

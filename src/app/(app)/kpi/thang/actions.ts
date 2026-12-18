@@ -19,7 +19,8 @@ export async function luuChamKpiThang(fd: FormData): Promise<KetQuaChamThang> {
   const duoc = new Map(nguoiChamDuoc(nen).map((n) => [n.id, n]));
   const coChe = await docCoChe();
   const nhomCua = new Map<string, { coCheId: string; tyTrong: number; ten: string }>();
-  for (const c of coChe) for (const n of c.nhom) nhomCua.set(n.id, { coCheId: c.id, tyTrong: n.tyTrong, ten: n.ten });
+  // Cơ chế chấm theo số việc (QĐ 0112/2026) chỉ chấm qua Phiếu chấm KPI tháng, không nhập % ở đây.
+  for (const c of coChe) if (c.cachTinh !== "so_viec") for (const n of c.nhom) nhomCua.set(n.id, { coCheId: c.id, tyTrong: n.tyTrong, ten: n.ten });
   const nd = await layNguoiDungHienTai();
   const luu: { nhan_vien_id: string; nhom_id: string; thang: string; ty_le: number; ty_trong: number; nguoi_cham: string | null; cap_nhat_luc: string }[] = [];
   const xoa: { nv: string; nhom: string }[] = [];

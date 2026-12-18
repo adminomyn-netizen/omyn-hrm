@@ -4,6 +4,7 @@ import { layNguoiDungDaDuyet } from "@/lib/auth";
 import { dbHr } from "@/lib/hr-db";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { khongCanChamCong } from "@/lib/chuc-danh";
+import type { CachTinhKpi } from "@/lib/kpi-phieu";
 import { diemCacNguoi, diemCacPhong, xepHang, type ChiTieu, type Chieu, type DiemChiTieu, type Ky, type KetQuaNgay, type NguoiKpi, type XepHang, type ChamNhom, type NhomKpi } from "@/lib/kpi";
 
 export const homNayHcm = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Ho_Chi_Minh" });
@@ -101,17 +102,27 @@ export async function tinhBang(nen: Nen, ky: Ky) {
   return { hangPhong, toanCongTy, trongPhong, chiTiet, soNgayCoBao, daBaoHomNay };
 }
 
-export type CoChe = { id: string; nhanVienId: string | null; ten: string; moTa: string; mucDich: string; nguyenTac: string; quyTrinh: string; nhom: NhomKpi[] };
+export type CoChe = {
+  id: string; nhanVienId: string | null; ten: string; moTa: string; mucDich: string; nguyenTac: string; quyTrinh: string; nhom: NhomKpi[];
+  /** 'ty_le' = chấm % hoàn thành từng nhóm (thang điểm); 'so_viec' = phiếu chấm theo số việc (QĐ 0112/2026, xem kpi-phieu.ts). */
+  cachTinh: CachTinhKpi; quyKpiPt: number; nguongHuongPt: number;
+};
 
 /** Cơ chế KPI của các vị trí đang dùng, kèm các nhóm công việc (đang dùng) theo thứ tự. */
 export async function docCoChe(): Promise<CoChe[]> {
   const db = dbHr();
-  const [cc, nh] = await Promise.all([
-    db.from("kpi_co_che_vi_tri").select("id, ten, nhan_vien_id, mo_ta_cong_viec, muc_dich, nguyen_tac, quy_trinh").eq("hoat_dong", true).order("ten").limit(500),
+  const COT = "id, ten, nhan_vien_id, mo_ta_cong_viec, muc_dich, nguyen_tac, quy_trinh";
+  const lay = (cot: string) => db.from("kpi_co_che_vi_tri").select(cot).eq("hoat_dong", true).order("ten").limit(500);
+  const [ccMoi, nh] = await Promise.all([
+    lay(`${COT}, cach_tinh, quy_kpi_pt, nguong_huong_pt`),
     db.from("kpi_co_che_nhom").select("id, co_che_id, ten, noi_dung, ty_trong").eq("hoat_dong", true).order("stt").order("tao_luc").limit(5000),
   ]);
-  return (cc.data ?? []).map((c) => ({
+  // Máy chủ chưa chạy migration 0102 (chưa có cột cách tính) thì đọc như cũ: mọi cơ chế chấm theo %, quỹ 5%, ngưỡng 50%.
+  const cc = ccMoi.error ? await lay(COT) : ccMoi;
+  type DongCc = { id: string; ten: string; nhan_vien_id: string | null; mo_ta_cong_viec: string | null; muc_dich: string | null; nguyen_tac: string | null; quy_trinh: string | null; cach_tinh?: string; quy_kpi_pt?: number | string; nguong_huong_pt?: number | string };
+  return ((cc.data ?? []) as unknown as DongCc[]).map((c) => ({
     id: c.id, nhanVienId: c.nhan_vien_id ?? null, ten: c.ten, moTa: c.mo_ta_cong_viec ?? "", mucDich: c.muc_dich ?? "", nguyenTac: c.nguyen_tac ?? "", quyTrinh: c.quy_trinh ?? "",
+    cachTinh: (c.cach_tinh === "so_viec" ? "so_viec" : "ty_le") as CachTinhKpi, quyKpiPt: c.quy_kpi_pt == null ? 5 : Number(c.quy_kpi_pt), nguongHuongPt: c.nguong_huong_pt == null ? 50 : Number(c.nguong_huong_pt),
     nhom: (nh.data ?? []).filter((n) => n.co_che_id === c.id).map((n) => ({ id: n.id, ten: n.ten, noiDung: n.noi_dung ?? "", tyTrong: Number(n.ty_trong) })),
   }));
 }

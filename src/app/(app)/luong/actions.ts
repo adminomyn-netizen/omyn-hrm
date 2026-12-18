@@ -202,7 +202,7 @@ export async function luuDongLuong(fd: FormData): Promise<KetQuaLuong> {
     ...(cu as unknown as Dong),
     cong_huong: Math.min(buoc05(fd, "cong_huong", 31), congChuan),
     ngay_lam: buoc05(fd, "ngay_lam", 31),
-    ty_le_ht_kpi: Math.min(Math.round(Number(chuoi(fd, "ty_le_ht_kpi", 3)) || 0), 200),
+    ty_le_ht_kpi: Math.min(Math.max(0, Math.round((Number(chuoi(fd, "ty_le_ht_kpi", 8).replace(",", ".")) || 0) * 100) / 100), 200), // 2 số lẻ (0102: phiếu KPI theo số việc)
     gio_ot_thuong: buoc05(fd, "gio_ot_thuong", 100), gio_ot_nghi_tuan: buoc05(fd, "gio_ot_nghi_tuan", 100), gio_ot_le: buoc05(fd, "gio_ot_le", 100),
     hoa_hong: tien(fd, "hoa_hong"), thuong_khac: tien(fd, "thuong_khac"), khau_tru_khac: tien(fd, "khau_tru_khac"),
   };

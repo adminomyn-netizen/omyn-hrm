@@ -20,7 +20,11 @@ export type DongLuongView = {
   luong_chuc_danh: number; luong_kpi: number; phu_cap_thuc: number; tien_an: number; tien_ot: number; tong_thu_nhap: number;
   bh_xh: number; bh_yt: number; bh_tn: number; giam_tru: number; thu_nhap_tinh_thue: number; thue_tncn: number; thuc_linh: number; bh_cty: number;
   /** Điểm KPI theo vị trí của tháng lương (nếu vị trí có cơ chế). */
-  diem_kpi?: { diem: number | null; daCham: number; tong: number; viTri: string; thang: string };
+  diem_kpi?: {
+    diem: number | null; daCham: number; tong: number; viTri: string; thang: string;
+    /** Cơ chế theo số việc (QĐ 0112/2026): kết quả Phiếu chấm KPI tháng; tyLeHtKpi chỉ có khi phiếu đã chốt. */
+    phieu?: { href: string; trangThai: string | null; tyLeHuong: number | null; kpiThucNhan: number | null; tyLeHtKpi: number | null };
+  };
 };
 
 const so = (s: string) => {
@@ -109,7 +113,14 @@ export function ChiTietDongLuong({ dong, thamSo, suaDuoc, xong, huy }: { dong: D
         {o("% hoàn thành KPI", "tyLeHtKpi", "tối đa 120%")}
         {dong.diem_kpi && (
           <div className="col-span-2 sm:col-span-3 rounded-nho border border-vien bg-giay-sang p-3 text-[14px] text-muc-2">
-            {dong.diem_kpi.diem === null
+            {dong.diem_kpi.phieu
+              ? <>
+                  <p>Phiếu chấm KPI “{dong.diem_kpi.viTri}” tháng {dong.diem_kpi.thang.slice(5)}/{dong.diem_kpi.thang.slice(0, 4)}: {dong.diem_kpi.phieu.trangThai === "da_chot" ? <>đã chốt, hưởng <strong className="text-muc">{dong.diem_kpi.phieu.tyLeHuong?.toLocaleString("vi-VN")}%</strong> quỹ KPI{dong.diem_kpi.phieu.kpiThucNhan != null ? <>, KPI thực nhận <strong className="text-muc">{dong.diem_kpi.phieu.kpiThucNhan.toLocaleString("vi-VN")} đ</strong></> : null}.</> : dong.diem_kpi.phieu.trangThai ? "chưa chốt." : "chưa lập phiếu."} <a href={dong.diem_kpi.phieu.href} className="font-medium text-nhan-dam underline-offset-4 hover:underline">Xem phiếu</a></p>
+                  {dong.diem_kpi.phieu.tyLeHtKpi != null && <p className="mt-1">% hoàn thành KPI theo phiếu (gồm tỷ lệ ngày làm việc): <strong className="text-muc">{dong.diem_kpi.phieu.tyLeHtKpi.toLocaleString("vi-VN")}%</strong>.</p>}
+                  {suaDuoc && dong.diem_kpi.phieu.tyLeHtKpi != null && <button type="button" className={`${NUT_PHU} mt-2`} onClick={() => setV((x) => ({ ...x, tyLeHtKpi: String(dong.diem_kpi!.phieu!.tyLeHtKpi) }))}>Dùng {dong.diem_kpi.phieu.tyLeHtKpi.toLocaleString("vi-VN")}% làm % hoàn thành KPI</button>}
+                  <p className="mt-1.5 text-[13px] text-muc-3">Chốt phiếu thì % này tự điền vào ô trên (kỳ chưa duyệt). Phiếu lương làm tròn đến đồng, phiếu KPI làm tròn đến nghìn đồng nên có thể lệch dưới 1.000đ.</p>
+                </>
+              : dong.diem_kpi.diem === null
               ? <>KPI theo vị trí “{dong.diem_kpi.viTri}” tháng {dong.diem_kpi.thang.slice(5)}/{dong.diem_kpi.thang.slice(0, 4)}: chưa chấm.</>
               : <>
                   <p>KPI theo vị trí “{dong.diem_kpi.viTri}” tháng {dong.diem_kpi.thang.slice(5)}/{dong.diem_kpi.thang.slice(0, 4)}: <strong className="text-muc">{dong.diem_kpi.diem}/100 điểm</strong>, đã chấm {dong.diem_kpi.daCham}/{dong.diem_kpi.tong} nhóm.{dong.diem_kpi.daCham < dong.diem_kpi.tong ? " Còn nhóm chưa chấm nên điểm có thể chưa đủ." : ""}</p>

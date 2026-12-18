@@ -129,6 +129,6 @@ export async function layHanhTrinh(nhanVienId: string, quanTri: boolean): Promis
       } : null,
     },
     hopDong: quanTri ? { ds: hd, canhBao: canhBaoHopDong(hd.map((h) => ({ ...h, nhan_vien_id: nhanVienId })), nv.trang_thai === "Đã nghỉ" ? [] : [nhanVienId], homNay) } : null,
-    kpi: { coChe: cc?.ten ?? null, thang: thangKpi, diem, mucHuong: diem.diem === null ? null : mucHuongKpi(diem.diem), laThangNay: thangKpi === thangNay },
+    kpi: { coChe: cc?.ten ?? null, thang: thangKpi, diem, mucHuong: diem.diem === null || cc?.cachTinh === "so_viec" ? null : mucHuongKpi(diem.diem), laThangNay: thangKpi === thangNay },
   };
 }

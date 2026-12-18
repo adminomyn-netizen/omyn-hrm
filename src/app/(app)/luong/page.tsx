@@ -11,6 +11,8 @@ import { dongBoKyTuHoSo } from "@/lib/luong/dong-bo-ky";
 import { THAM_SO_MAC_DINH, type ThamSo } from "@/lib/luong/tinh-luong";
 import { docCoChe, docChamThang } from "@/lib/kpi-data";
 import { coCheCuaNguoi, diemThangCuaNguoi } from "@/lib/kpi";
+import { tyLeHtKpiChoLuong } from "@/lib/kpi-phieu";
+import { docPhieuCuaNhieuNguoi } from "@/lib/kpi-phieu-data";
 import type { DongLuongView } from "@/components/luong/ChiTietDongLuong";
 
 export default async function TrangLuong({ searchParams }: { searchParams: Promise<{ ky?: string }> }) {
@@ -68,9 +70,25 @@ export default async function TrangLuong({ searchParams }: { searchParams: Promi
   if (kyChon && dong.length > 0) {
     const thangKpi = `${kyChon.nam}-${String(kyChon.thang).padStart(2, "0")}`;
     const [coChe, cham] = await Promise.all([docCoChe(), docChamThang(thangKpi)]).catch(() => [[], []] as const);
+    // Cơ chế theo số việc (QĐ 0112/2026): gợi ý theo Phiếu chấm KPI tháng thay cho thang điểm.
+    const nvSoViec = dong.map((d) => (d as unknown as { nhan_vien_id: string }).nhan_vien_id).filter((id, i) => coCheCuaNguoi(coChe, { id, chucDanh: dong[i].chuc_danh })?.cachTinh === "so_viec");
+    const phieuThang = nvSoViec.length ? (await docPhieuCuaNhieuNguoi(nvSoViec).catch(() => [])).filter((x) => x.thang === thangKpi) : [];
     for (const d of dong) {
       const cc = coCheCuaNguoi(coChe, { id: (d as unknown as { nhan_vien_id: string }).nhan_vien_id, chucDanh: d.chuc_danh });
       if (!cc) continue;
+      if (cc.cachTinh === "so_viec") {
+        const nvId = (d as unknown as { nhan_vien_id: string }).nhan_vien_id;
+        const ph = phieuThang.find((x) => x.nhanVienId === nvId);
+        const ctv = d.cong_thu_viec == null ? 0 : Number(d.cong_thu_viec);
+        d.diem_kpi = {
+          diem: null, daCham: 0, tong: cc.nhom.length, viTri: cc.ten, thang: thangKpi,
+          phieu: {
+            href: `/kpi/phieu/${thangKpi}/${nvId}`, trangThai: ph?.trangThai ?? null, tyLeHuong: ph?.tyLeHuong ?? null, kpiThucNhan: ph?.kpiThucNhan ?? null,
+            tyLeHtKpi: ph?.trangThai === "da_chot" && ph.tyLeHuong != null ? tyLeHtKpiChoLuong(ph.tyLeHuong, ph.ngayThucTe, ph.ngayChuan, ctv > 0 && ctv < d.cong_huong) : null,
+          },
+        };
+        continue;
+      }
       const nhomIds = new Set(cc.nhom.map((h) => h.id));
       const r = diemThangCuaNguoi(cham.filter((x) => x.nhanVienId === (d as unknown as { nhan_vien_id: string }).nhan_vien_id && nhomIds.has(x.nhomId)), cc.nhom.length);
       d.diem_kpi = { ...r, viTri: cc.ten, thang: thangKpi };

@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { HanhTrinhNhanSu } from "@/components/nhan-su/HanhTrinhNhanSu";
 import { HopDongTaiSan } from "@/components/nhan-su/HopDongTaiSan";
 import { HoSoNhanVien } from "@/components/nhan-su/HoSoNhanVien";
+import { PhieuKpiNhanSu } from "@/components/nhan-su/PhieuKpiNhanSu";
 import { TieuDeTrang } from "@/components/ui/TieuDeTrang";
 import { yeuCauVaiTro } from "@/lib/auth";
 import { layHoSoDayDu } from "@/lib/data-ho-so";
@@ -22,6 +23,7 @@ export default async function TrangHoSo({ params }: { params: Promise<{ id: stri
       <HanhTrinhNhanSu nhanVienId={du.nhanVien.id} quanTri />
       <HoSoNhanVien du={du} quanTri />
       <HopDongTaiSan nhanVienId={du.nhanVien.id} hoSo={du.hoSo as Record<string, unknown> | null} dangLam={du.nhanVien.trang_thai !== "Đã nghỉ"} />
+      <PhieuKpiNhanSu nhanVienId={du.nhanVien.id} />
     </>
   );
 }
