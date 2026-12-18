@@ -78,7 +78,7 @@ function TabBuoc({ d }: { d: DuLieuCauHinh }) {
   const oDk = d.truong.filter((t) => t.kieu === "chon" || t.kieu === "dm");
   return (
     <div className="the-noi the-noi-thap p-4 sm:p-5">
-      {d.buoc.length === 0 && <p className="mb-4 rounded-nho bg-canh-bao-nen px-3 py-2 text-[13px] text-canh-bao">Chưa có bước nào: phiếu mới sẽ chuyển cho tài khoản Kỹ thuật xử lý.</p>}
+      {d.buoc.length === 0 && <p className="mb-4 rounded-nho bg-canh-bao-nen px-3 py-2 text-[13px] text-canh-bao">Chưa có bước nào: phiếu mới sẽ chuyển cho Giám đốc duyệt (một người duyệt là xong).</p>}
       <ol className="space-y-4">
         {cacBuoc.map((b) => (
           <li key={b}>

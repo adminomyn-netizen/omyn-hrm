@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { coVaiTro, layNguoiDungHienTai } from "@/lib/auth";
 import { layHoSoChamCong, ngayHomNayHCM, gioHienTaiHCM, layViTriChamCong, layBanKinhRieng } from "@/lib/data";
-import { BAN_KINH_CHAM_CONG_M, kiemViTri, khoangCachMet, toaDoHopLe, type KetQuaViTri } from "@/lib/dinh-vi";
+import { BAN_KINH_CHAM_CONG_M, TOI_DA_MANG_VAN_PHONG, kiemViTri, khoaMang, khoangCachMet, toaDoHopLe, trongMangVanPhong, type CauHinhViTri, type KetQuaViTri } from "@/lib/dinh-vi";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { dbHr } from "@/lib/hr-db";
 import { GIO_COI_LA_DI_MUON } from "@/lib/don-tu";
@@ -29,6 +29,20 @@ function loaiThietBi(ua: string): string {
   return `${dt}${trong ? ` ${trong}` : ""}`.slice(0, 60);
 }
 
+/** Địa chỉ IP người dùng do Vercel gắn vào yêu cầu (trình duyệt không tự sửa được). */
+async function ipNguoiDung(): Promise<string | null> {
+  const h = await headers();
+  return h.get("x-forwarded-for")?.split(",")[0].trim() || h.get("x-real-ip") || null;
+}
+
+/** Đang dùng wifi văn phòng thì cho chấm, không cần GPS (GPS trong nhà lệch thất thường); không thì kiểm GPS như cũ. */
+async function kiemChoCham(cau: CauHinhViTri, toaDo: unknown, banKinhRieng: number | null): Promise<KetQuaViTri> {
+  if (cau.daXacNhan && trongMangVanPhong(await ipNguoiDung(), cau.mangVanPhong)) {
+    return { ok: true, khoangCachM: toaDoHopLe(toaDo) ? Math.round(khoangCachMet(cau, toaDo)) : null };
+  }
+  return kiemViTri(cau, toaDo, banKinhRieng);
+}
+
 /** Ghi lại lần chấm công bị từ chối để còn truy ra nguyên nhân. Ghi lỗi thì bỏ qua, không làm hỏng việc chấm công. KHÔNG lưu toạ độ. */
 async function ghiLanLoi(nhanVienId: string, loai: "vao" | "ra", vt: Extract<KetQuaViTri, { ok: false }>, toaDo: unknown, loiGps: unknown, banKinhM: number) {
   try {
@@ -44,6 +58,7 @@ async function ghiLanLoi(nhanVienId: string, loai: "vao" | "ra", vt: Extract<Ket
       co_toa_do: co,
       loi_gps: typeof loiGps === "string" && loiGps ? loiGps.slice(0, 200) : null,
       thiet_bi: loaiThietBi(ua),
+      mang: khoaMang(await ipNguoiDung()),
     });
   } catch {
     /* ghi nhật ký thất bại thì thôi */
@@ -57,7 +72,7 @@ export async function chamCongVao(toaDo: unknown, loiGps?: string) {
   const nhanVienId = ket.id;
   const cau = await layViTriChamCong();
   const banKinhRieng = await layBanKinhRieng(nhanVienId);
-  const vt = kiemViTri(cau, toaDo, banKinhRieng);
+  const vt = await kiemChoCham(cau, toaDo, banKinhRieng);
   if (!vt.ok) {
     await ghiLanLoi(nhanVienId, "vao", vt, toaDo, loiGps, Math.max(cau.banKinhM, banKinhRieng ?? 0));
     return { loi: vt.loi, ngoaiVung: !!vt.ngoaiVung };
@@ -87,7 +102,7 @@ export async function chamCongRa(toaDo: unknown, loiGps?: string) {
   const nhanVienId = ket.id;
   const cau = await layViTriChamCong();
   const banKinhRieng = await layBanKinhRieng(nhanVienId);
-  const vt = kiemViTri(cau, toaDo, banKinhRieng);
+  const vt = await kiemChoCham(cau, toaDo, banKinhRieng);
   if (!vt.ok) {
     await ghiLanLoi(nhanVienId, "ra", vt, toaDo, loiGps, Math.max(cau.banKinhM, banKinhRieng ?? 0));
     return { loi: vt.loi, ngoaiVung: !!vt.ngoaiVung };
@@ -133,6 +148,36 @@ export async function tatKhoaViTri(): Promise<{ ok?: true; loi?: string }> {
   const nguoi = await layNguoiDungHienTai();
   const { error } = await createAdminClient().from("vi_tri_cham_cong").update({ da_xac_nhan: false, cap_nhat_luc: new Date().toISOString(), cap_nhat_boi: nguoi?.id ?? null }).eq("id", 1);
   if (error) return { loi: "Chưa lưu được. Thử lại sau." };
+  revalidatePath("/cham-cong");
+  return { ok: true };
+}
+
+/** Lưu mạng đang dùng làm mạng văn phòng (Quản trị/Kỹ thuật bấm khi đang ngồi ở văn phòng, bắt wifi công ty). Giữ tối đa vài mạng gần nhất. */
+export async function luuMangVanPhong(): Promise<{ ok?: true; loi?: string }> {
+  if (!(await coVaiTro(["admin", "ky_thuat"]))) return { loi: "Chỉ Quản trị và Kỹ thuật mới lưu được mạng văn phòng." };
+  const khoa = khoaMang(await ipNguoiDung());
+  if (!khoa) return { loi: "Chưa nhận ra mạng bạn đang dùng. Thử lại sau." };
+  const cau = await layViTriChamCong();
+  const truoc = cau.mangVanPhong ?? [];
+  if (truoc.includes(khoa)) return { ok: true };
+  const sau = [...truoc, khoa].slice(-TOI_DA_MANG_VAN_PHONG);
+  return capNhatMang(truoc, sau, "THEM_MANG");
+}
+
+/** Bỏ một mạng khỏi danh sách mạng văn phòng. */
+export async function boMangVanPhong(khoa: string): Promise<{ ok?: true; loi?: string }> {
+  if (!(await coVaiTro(["admin", "ky_thuat"]))) return { loi: "Chỉ Quản trị và Kỹ thuật mới sửa được mạng văn phòng." };
+  const truoc = (await layViTriChamCong()).mangVanPhong ?? [];
+  if (!truoc.includes(khoa)) return { ok: true };
+  return capNhatMang(truoc, truoc.filter((x) => x !== khoa), "BO_MANG");
+}
+
+async function capNhatMang(truoc: string[], sau: string[], hanhDong: string): Promise<{ ok?: true; loi?: string }> {
+  const nguoi = await layNguoiDungHienTai();
+  const db = createAdminClient();
+  const { error } = await db.from("vi_tri_cham_cong").update({ mang_van_phong: sau, cap_nhat_luc: new Date().toISOString(), cap_nhat_boi: nguoi?.id ?? null }).eq("id", 1);
+  if (error) return { loi: "Chưa lưu được. Thử lại sau." };
+  await db.from("nhat_ky").insert({ nguoi_thuc_hien: nguoi?.id ?? null, bang: "vi_tri_cham_cong", hanh_dong: hanhDong, ban_ghi: "1", truoc: { mang_van_phong: truoc }, sau: { mang_van_phong: sau, nguoi: nguoi?.hoTen ?? null } });
   revalidatePath("/cham-cong");
   return { ok: true };
 }

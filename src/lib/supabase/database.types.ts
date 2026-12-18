@@ -1289,6 +1289,7 @@ export type Database = {
           cap_nhat_boi: string | null
           cap_nhat_luc: string
           da_xac_nhan: boolean
+          mang_van_phong: string[]
           dia_chi: string
           id: number
           kinh_do: number
@@ -1300,6 +1301,7 @@ export type Database = {
           cap_nhat_boi?: string | null
           cap_nhat_luc?: string
           da_xac_nhan?: boolean
+          mang_van_phong?: string[]
           dia_chi: string
           id?: number
           kinh_do: number
@@ -1311,6 +1313,7 @@ export type Database = {
           cap_nhat_boi?: string | null
           cap_nhat_luc?: string
           da_xac_nhan?: boolean
+          mang_van_phong?: string[]
           dia_chi?: string
           id?: number
           kinh_do?: number

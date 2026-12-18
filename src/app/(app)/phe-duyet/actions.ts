@@ -138,11 +138,11 @@ export async function nopPhieu(ma: string, du: Record<string, unknown>, tep: Tep
   let cacO = dungCacO(hang, ctx).map((x) => ({ ...x, id: crypto.randomUUID() }));
   let kq = batDauLuong(cacO);
   if (kq.trangThai === "Đã duyệt") {
-    // Chưa có ai để duyệt (luồng trống hoặc chưa gắn quản lý): chuyển cho Kỹ thuật xử lý thay vì tự duyệt.
-    hang = [{ buoc: 1, tenBuoc: "Chưa có người duyệt: Kỹ thuật xử lý", kieu: "AND", loaiNguoi: "Kỹ thuật", chucDanh: null, nhanVienId: null, dieuKienTruong: null, dieuKienGiaTri: null }];
+    // Chưa có ai để duyệt (luồng trống, chức danh trong luồng chưa có người, chưa gắn quản lý): chuyển cho Giám đốc — chị Lâm hoặc chị Linh, một người duyệt là xong (chị Lâm chốt 18/12/2026; Kỹ thuật không duyệt phiếu).
+    hang = [{ buoc: 1, tenBuoc: "Giám đốc duyệt (luồng chưa có người duyệt)", kieu: "OR", loaiNguoi: "Giám đốc", chucDanh: null, nhanVienId: null, dieuKienTruong: null, dieuKienGiaTri: null }];
     cacO = dungCacO(hang, ctx).map((x) => ({ ...x, id: crypto.randomUUID() }));
     kq = batDauLuong(cacO);
-    if (kq.trangThai === "Đã duyệt") return huyPhieuLoi("Phiếu này chưa có người duyệt nào được cấu hình, báo Kỹ thuật bổ sung luồng duyệt.");
+    if (kq.trangThai === "Đã duyệt") return huyPhieuLoi("Phiếu này chưa có người duyệt nào được cấu hình, báo Quản trị bổ sung luồng duyệt.");
   }
   const { error: eB } = await db.from("pd_buoc").insert(kq.o.map((x) => ({ id: x.id, phieu_id: id, buoc: x.buoc, ten_buoc: x.tenBuoc ?? null, kieu: x.kieu, nhan_vien_id: x.nhanVienId, user_id: x.userId, ten_nguoi: x.ten, trang_thai: x.trangThai, xu_ly_luc: x.trangThai === "Đã xem" ? new Date().toISOString() : null })));
   if (eB) return huyPhieuLoi("Không dựng được luồng duyệt, thử lại.");

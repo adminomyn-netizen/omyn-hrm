@@ -20,6 +20,9 @@ import { DongHoHCM } from "@/components/cham-cong/DongHoHCM";
 import { LichChamCongTre } from "@/components/cham-cong/LichChamCongTre";
 import { NutChamCong } from "@/components/cham-cong/NutChamCong";
 import { DatViTriVanPhong } from "@/components/cham-cong/DatViTriVanPhong";
+import { MangVanPhong } from "@/components/cham-cong/MangVanPhong";
+import { headers } from "next/headers";
+import { khoaMang } from "@/lib/dinh-vi";
 import { BoLocThoiGian } from "@/components/cham-cong/BoLocThoiGian";
 
 type SuKienCC = { id: string; ngay: string; hoTen: string; khoiTen: string; gioVao: string | null; gioRa: string | null; trangThai: string };
@@ -165,6 +168,7 @@ export default async function TrangChamCong({ searchParams }: { searchParams: Pr
       />
       <MucTrang tieuDe="Vị trí chấm công">
         <DatViTriVanPhong ten={viTri.ten} diaChi={viTri.diaChi} banKinhM={viTri.banKinhM} daXacNhan={viTri.daXacNhan} />
+        <MangVanPhong ds={viTri.mangVanPhong ?? []} mangHienTai={khoaMang((await headers()).get("x-forwarded-for") ?? (await headers()).get("x-real-ip"))} daKhoa={viTri.daXacNhan} />
       </MucTrang>
       <KhuVucLich tieuDe="Lịch chấm công" nam={nam} thang={thang} tu={tu} den={den} suKien={suKien} homNay={macDinh} />
       <MucTrang tieuDe="Chấm công hôm nay">
