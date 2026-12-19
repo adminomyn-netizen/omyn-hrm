@@ -11,9 +11,15 @@ export type TepInfo = { id: string; loai_giay: string; ten_tep: string; kich_thu
 type Loi = { loi: string };
 
 /** Màn nhận tệp: 6 màn pháp lý/sản phẩm, hồ sơ ứng viên, và mọi sổ có ô "Link …". Trả tên hiển thị + nhóm quyền khối (null = chỉ Quản trị/Kỹ thuật). */
+/** Màn tự viết (không khai trong HR_MUC, để không mở đường sửa chung bỏ qua điều kiện chặn) nhưng vẫn nhận tệp: mã màn → tên, nhóm quyền, bảng, cột gọi tên dòng. */
+const MAN_RIENG: Record<string, { ten: string; nhom: string; bang: string; cotTen: string }> = {
+  "dao-tao-dai-ly": { ten: "Đào tạo đại lý", nhom: "Kinh doanh", bang: "kd_dao_tao_dai_ly", cotTen: "chu_de" },
+};
+
 export function thongTinMan(man: string): { ten: string; nhom: string | null } | null {
   if (!laManTep(man)) return null;
   if (man === MAN_UNG_VIEN) return { ten: "Ứng viên", nhom: null };
+  if (Object.hasOwn(MAN_RIENG, man)) return { ten: MAN_RIENG[man].ten, nhom: MAN_RIENG[man].nhom };
   const muc = timMucHr(man);
   if (!muc || !coTepDinhKem(muc)) return null;
   return { ten: muc.ten, nhom: (MAN_PHAP_LY as readonly string[]).includes(man) ? "Pháp lý & Hồ sơ" : muc.nhom };
@@ -35,7 +41,7 @@ const kho = () => createAdminClient().storage.from(KHO_TEP);
 async function dongTonTai(man: string, dongId: string) {
   const tt = thongTinMan(man);
   if (!tt) return null;
-  const bang = man === MAN_UNG_VIEN ? "ung_vien" : timMucHr(man)!.bang;
+  const bang = man === MAN_UNG_VIEN ? "ung_vien" : Object.hasOwn(MAN_RIENG, man) ? MAN_RIENG[man].bang : timMucHr(man)!.bang;
   const { data } = await dbHr().from(bang).select("id").eq("id", dongId).maybeSingle();
   return data ? { ten: tt.ten } : null;
 }
@@ -109,7 +115,7 @@ export async function xoaTep(tepId: string, nguoiId: string, tenNguoi: string): 
   if (!t) return { loi: "Không tìm thấy tệp." };
   await kho().remove([t.duong_dan as string]);
   await dbHr().from("tep_dinh_kem").delete().eq("id", tepId);
-  const muc = timMucHr(t.man as string);
+  const muc = timMucHr(t.man as string) ?? (Object.hasOwn(MAN_RIENG, t.man as string) ? MAN_RIENG[t.man as string] : null);
   if (muc) await ghiLichSu(muc, t.dong_id as string, `gỡ ${t.ten_tep}`, nguoiId, tenNguoi);
   return { ok: true };
 }
@@ -130,6 +136,10 @@ export async function timDong(man: string, q: string): Promise<Loi | { ds: { id:
   if (man === MAN_UNG_VIEN) {
     const { data } = await dbHr().from("ung_vien").select("id, ho_ten").order("ho_ten").limit(2000);
     ds = (data ?? []).map((r) => ({ id: String(r.id), ten: String(r.ho_ten ?? "") }));
+  } else if (Object.hasOwn(MAN_RIENG, man)) {
+    const r = MAN_RIENG[man];
+    const { data } = await dbHr().from(r.bang).select(`id, ${r.cotTen}`).limit(1000);
+    ds = ((data ?? []) as unknown as Record<string, unknown>[]).map((x) => ({ id: String(x.id), ten: String(x[r.cotTen] ?? "") }));
   } else {
     const muc = timMucHr(man)!;
     const cot = muc.cot.find((c) => c.k === muc.tieuDe)!;

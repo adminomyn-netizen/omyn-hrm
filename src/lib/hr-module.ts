@@ -1252,6 +1252,7 @@ export const HR_MUC: readonly MucHr[] = [
       { k: "ngay_san_xuat", nhan: "Ngày sản xuất", kieu: "ngay" },
       { k: "han_dung", nhan: "Hạn sử dụng", kieu: "ngay", batBuoc: true, the: true },
       { k: "so_luong_nhap", nhan: "Số lượng nhập", kieu: "so", coTheTrong: true, khoang: [0, 10000000], the: true },
+      { k: "so_coa", nhan: "Số COA (QT.06.06 B1)", kieu: "chu" },
       { k: "trang_thai", nhan: "Trạng thái", kieu: "chon", luaChon: ["Còn trong kho", "Đã bán hết", "Đã huỷ hoặc trả"], mac: "Còn trong kho" },
       { k: "ghi_chu", nhan: "Ghi chú", kieu: "nhieu", rong: true },
     ],
@@ -1278,11 +1279,11 @@ export const HR_MUC: readonly MucHr[] = [
   },
   {
     ma: "chung-tu-xuat-nhap-khau", ten: "Chứng từ xuất nhập khẩu", nhom: "Tài chính & Kho", bang: "tc_chung_tu_xnk", tieuDe: "so_chung_tu", trangThai: "trang_thai",
-    moTa: "Tờ khai, hoá đơn, vận đơn, packing list của từng lô nhập: số chứng từ, đối tác, giá trị, link file, đã đủ bộ chưa.",
+    moTa: "Tờ khai, hoá đơn, vận đơn, packing list, C/O, phiếu công bố của từng lô nhập: số chứng từ, đối tác, giá trị, link file, đã đủ bộ chưa. Chứng từ thêm từ màn Đặt hàng nhà máy tự gắn với đơn đặt hàng.",
     sapXep: { cot: "ngay", giam: true }, trong: "Chưa có chứng từ nào.",
     cot: [
       { k: "so_chung_tu", nhan: "Số chứng từ", kieu: "chu", batBuoc: true },
-      { k: "loai", nhan: "Loại", kieu: "chon", luaChon: ["Tờ khai", "Hoá đơn", "Vận đơn", "Packing list", "Khác"], mac: "Hoá đơn", the: true },
+      { k: "loai", nhan: "Loại", kieu: "chon", luaChon: ["Tờ khai", "Hoá đơn", "Vận đơn", "Packing list", "C/O", "Phiếu công bố", "Khác"], mac: "Hoá đơn", the: true },
       { k: "ngay", nhan: "Ngày", kieu: "ngay", the: true },
       { k: "doi_tac", nhan: "Đối tác", kieu: "chu", the: true },
       { k: "gia_tri", nhan: "Giá trị (đ)", kieu: "tien", coTheTrong: true },

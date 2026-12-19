@@ -568,6 +568,14 @@ const menuGoc: MucMenu[] = [
     moTa: "Hoa hồng từng đơn: chờ duyệt, đã duyệt, đã chi.",
   },
   {
+    ten: "Đào tạo đại lý",
+    duong_dan: "/kinh-doanh/dao-tao-dai-ly",
+    nhom: "Kinh doanh",
+    icon: GraduationCap,
+    chiVaiTro: CHI_QUAN_LY,
+    moTa: "Buổi đào tạo cho đại lý (Online qua Zoom, Offline tại cơ sở đối tác), tài liệu đã được Vận hành duyệt, đại lý xác nhận, tham dự và phản hồi.",
+  },
+  {
     ten: "Hoa hồng giới thiệu",
     duong_dan: "/kinh-doanh/hoa-hong",
     nhom: "Kinh doanh",
@@ -789,6 +797,14 @@ const menuGoc: MucMenu[] = [
     icon: Activity,
     chiVaiTro: CHI_QUAN_LY,
     moTa: "Số đơn đóng gói theo trạng thái, kênh, người đóng và tỷ lệ hoàn.",
+  },
+  {
+    ten: "Đặt hàng nhà máy",
+    duong_dan: "/kho/dat-hang-nha-may",
+    nhom: "Tài chính & Kho",
+    icon: ClipboardList,
+    chiVaiTro: CHI_QUAN_LY,
+    moTa: "Đơn đặt hàng nhà máy, mốc sản xuất, chứng từ nhập khẩu và biên bản kiểm nhận khi hàng về kho; chặn khi thiếu Phiếu công bố hoặc video mở kiện.",
   },
   {
     ten: "Lô sắp hết hạn",
