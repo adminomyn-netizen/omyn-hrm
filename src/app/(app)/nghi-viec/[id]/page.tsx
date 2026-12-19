@@ -9,6 +9,7 @@ import { NhanTrangThai } from "@/components/ui/NhanTrangThai";
 import { HoSoNghiViec, type MucView } from "@/components/nghi-viec/HoSoNghiViec";
 import { dbHr } from "@/lib/hr-db";
 import { CHO_XAC_NHAN, baoTruocThieu, ngayBaoTruoc } from "@/lib/nghi-viec";
+import { MAU_NGHI_VIEC, type MaMauNghiViec } from "@/lib/mau-nghi-viec";
 
 const dMY = (s: string | null) => (s ? s.split("-").reverse().join("/") : "—");
 
@@ -17,7 +18,7 @@ export default async function TrangHoSoNghiViec({ params }: { params: Promise<{ 
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const db = dbHr();
-  const { data } = await db.from("nghi_viec").select("*, nhan_vien(ho_ten, chuc_danh)").eq("id", id).maybeSingle();
+  const { data } = await db.from("nghi_viec").select("*, nhan_vien!nghi_viec_nhan_vien_id_fkey(ho_ten, chuc_danh)").eq("id", id).maybeSingle();
   if (!data) notFound();
   const h = data as Record<string, string | boolean | null> & { nhan_vien: { ho_ten: string; chuc_danh: string | null } | null };
   const nvId = h.nhan_vien_id as string;
@@ -48,6 +49,10 @@ export default async function TrangHoSoNghiViec({ params }: { params: Promise<{ 
           nhanSu={((nhanSu.data ?? []) as { id: string; ho_ten: string; chuc_danh: string | null }[]).map((n) => ({ id: n.id, ten: n.chuc_danh ? `${n.ho_ten} · ${n.chuc_danh}` : n.ho_ten }))}
         />
         <div className="space-y-5">
+          <MucTrang tieuDe="Văn bản in">
+            <ul className="space-y-2">{(Object.keys(MAU_NGHI_VIEC) as MaMauNghiViec[]).map((k) => <li key={k}><Link href={`/nghi-viec/${id}/in/${k}`} className="text-[14px] font-medium text-nhan-dam underline-offset-4 hover:underline">{MAU_NGHI_VIEC[k]}</Link></li>)}</ul>
+            <p className="mt-3 text-[12px] text-muc-3">Tự điền tên, bộ phận, vị trí, quản lý, ngày và lý do từ hồ sơ của người nghỉ.</p>
+          </MucTrang>
           <MucTrang tieuDe="Tài sản đang giữ" phai={<Link href="/hr/tai-san-cap-phat" className="font-medium text-nhan-dam underline-offset-4 hover:underline">Quản lý</Link>}>
             {dsTs.length === 0 ? <p className="text-[14px] text-nhan-dam">Không còn tài sản nào đang giữ.</p> : (
               <ul className="space-y-2">{dsTs.map((t) => <li key={t.id} className="text-[14px] text-muc">{t.ten_tai_san}{t.so_luong > 1 ? ` ×${t.so_luong}` : ""}{t.ma_tai_san && <span className="text-muc-3"> · {t.ma_tai_san}</span>}<span className="block text-[12px] text-muc-3">Cấp {dMY(t.ngay_cap)} — chưa trả</span></li>)}</ul>

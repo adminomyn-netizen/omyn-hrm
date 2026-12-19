@@ -90,7 +90,7 @@ export function TepDinhKem({ man, dongId, khiDoi, tieuDe = "Tệp đính kèm" }
                 <p className="truncate text-[14px] font-medium text-muc">{t.ten_tep}</p>
                 <p className="text-[12px] text-muc-3">{t.loai_giay} · {dungLuong(t.kich_thuoc)} · {NGAY(t.tao_luc)} · {t.nguoi_tai}</p>
               </div>
-              <button type="button" onClick={() => moLink(t.id, false)} disabled={dang} className={`${NUT_PHU} flex items-center gap-1`}><Eye strokeWidth={1.8} className="h-4 w-4" />Xem</button>
+              <button type="button" onClick={() => (/\.(docx|xlsx)$/i.test(t.ten_tep) ? window.open(`/xem-tai-lieu/tep/${t.id}`, "_blank", "noopener") : moLink(t.id, false))} disabled={dang} className={`${NUT_PHU} flex items-center gap-1`}><Eye strokeWidth={1.8} className="h-4 w-4" />Xem</button>
               <button type="button" onClick={() => moLink(t.id, true)} disabled={dang} className={`${NUT_PHU} flex items-center gap-1`}><Download strokeWidth={1.8} className="h-4 w-4" />Tải xuống</button>
               {duocXoa && <button type="button" onClick={() => go(t)} disabled={dang} aria-label={`Gỡ ${t.ten_tep}`} className="rounded-nho p-2 text-muc-3 hover:text-loi"><Trash2 strokeWidth={1.8} className="h-4 w-4" /></button>}
             </li>

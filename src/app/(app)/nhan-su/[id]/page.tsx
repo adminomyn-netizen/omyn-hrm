@@ -9,6 +9,7 @@ import { PhieuKpiNhanSu } from "@/components/nhan-su/PhieuKpiNhanSu";
 import { TieuDeTrang } from "@/components/ui/TieuDeTrang";
 import { yeuCauVaiTro } from "@/lib/auth";
 import { layHoSoDayDu } from "@/lib/data-ho-so";
+import { NghiViecCuaNhanSu } from "@/components/nghi-viec/NghiViecCuaNhanSu";
 
 /** Hồ sơ đầy đủ của một nhân viên (Quản trị/Kỹ thuật): hành trình nhân sự (CV → phỏng vấn → offer → thử việc → hợp đồng → KPI), sơ yếu lý lịch, người thân, giấy tờ scan. */
 export default async function TrangHoSo({ params }: { params: Promise<{ id: string }> }) {
@@ -24,6 +25,7 @@ export default async function TrangHoSo({ params }: { params: Promise<{ id: stri
       <HoSoNhanVien du={du} quanTri />
       <HopDongTaiSan nhanVienId={du.nhanVien.id} hoSo={du.hoSo as Record<string, unknown> | null} dangLam={du.nhanVien.trang_thai !== "Đã nghỉ"} />
       <PhieuKpiNhanSu nhanVienId={du.nhanVien.id} />
+      <NghiViecCuaNhanSu nhanVienId={du.nhanVien.id} />
     </>
   );
 }

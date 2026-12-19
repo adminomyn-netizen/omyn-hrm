@@ -80,12 +80,12 @@ export async function xoaNoiQuy(id: string): Promise<Loi | { ok: true }> {
 }
 
 /** Link tải có hạn 2 phút, chỉ cấp cho người đã duyệt. */
-export async function layLinkNoiQuy(id: string): Promise<Loi | { url: string }> {
+export async function layLinkNoiQuy(id: string, tai = true): Promise<Loi | { url: string; ten: string }> {
   await layNguoiDungDaDuyet();
   if (!/^[0-9a-f-]{36}$/i.test(id)) return { loi: "Tài liệu không hợp lệ." };
   const { data: t } = await dbHr().from("noi_quy_tai_lieu").select("duong_dan, ten_tep").eq("id", id).maybeSingle();
   if (!t) return { loi: "Không tìm thấy tài liệu." };
-  const { data, error } = await kho().createSignedUrl(t.duong_dan as string, 120, { download: t.ten_tep as string });
+  const { data, error } = await kho().createSignedUrl(t.duong_dan as string, 120, tai ? { download: t.ten_tep as string } : undefined);
   if (error || !data) return { loi: "Chưa tạo được link. Thử lại sau." };
-  return { url: data.signedUrl };
+  return { url: data.signedUrl, ten: t.ten_tep as string };
 }

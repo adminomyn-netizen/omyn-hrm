@@ -15,7 +15,7 @@ const dMY = (s: string) => s.split("-").reverse().join("/");
 export default async function TrangNghiViec({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   await yeuCauVaiTro(["admin", "ky_thuat"]);
   const tab = (await searchParams).tab === "da-dong" ? "da-dong" : "dang";
-  const { data } = await dbHr().from("nghi_viec").select("id, nhan_vien_id, loai, ngay_lam_viec_cuoi, trang_thai, nhan_vien(ho_ten, chuc_danh), nghi_viec_muc(xong, bat_buoc)").in("trang_thai", tab === "dang" ? ["Đang bàn giao"] : ["Đã đóng", "Huỷ"]).order("ngay_lam_viec_cuoi", { ascending: tab === "dang" }).limit(200);
+  const { data } = await dbHr().from("nghi_viec").select("id, nhan_vien_id, loai, ngay_lam_viec_cuoi, trang_thai, nhan_vien!nghi_viec_nhan_vien_id_fkey(ho_ten, chuc_danh), nghi_viec_muc(xong, bat_buoc)").in("trang_thai", tab === "dang" ? ["Đang bàn giao"] : ["Đã đóng", "Huỷ"]).order("ngay_lam_viec_cuoi", { ascending: tab === "dang" }).limit(200);
   const ds = (data ?? []) as unknown as Dong[];
   const homNay = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Ho_Chi_Minh" });
   return (

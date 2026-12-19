@@ -427,3 +427,16 @@ body {
 .mau-vien { border-color: var(--m-vien); }
 .mau-vach { border-top: 3px solid var(--m-chu); }
 .mau-hover:hover { background: var(--m-nen); }
+
+/* Xem trước văn bản Word ngay trên web (/xem-tai-lieu): giữ tiêu đề, danh sách, bảng dễ đọc trên điện thoại và máy tính. */
+.xem-van-ban h1 { font-size: 20px; font-weight: 600; margin: 1.2em 0 .5em; text-align: center; }
+.xem-van-ban h2 { font-size: 17px; font-weight: 600; margin: 1.1em 0 .4em; }
+.xem-van-ban h3, .xem-van-ban h4 { font-size: 15px; font-weight: 600; margin: 1em 0 .3em; }
+.xem-van-ban p { margin: .45em 0; text-align: justify; }
+.xem-van-ban ul, .xem-van-ban ol { margin: .4em 0 .4em 1.4em; }
+.xem-van-ban ul { list-style: disc; }
+.xem-van-ban ol { list-style: decimal; }
+.xem-van-ban li { margin: .2em 0; }
+.xem-van-ban table { width: 100%; border-collapse: collapse; margin: .8em 0; font-size: 14px; display: block; overflow-x: auto; }
+.xem-van-ban td, .xem-van-ban th { border: 1px solid var(--vien); padding: 4px 8px; vertical-align: top; }
+.xem-van-ban img { max-width: 100%; height: auto; }
