@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Chon } from "@/components/ui/Chon";
 import { NHAN_O, NUT_CHINH, NUT_CHU, NUT_CHU_NGUY } from "@/components/ui/dinh-dang";
 import { dungLuong } from "@/lib/tep-dinh-kem";
@@ -17,6 +17,7 @@ const ngay = (s: string) => new Date(s).toLocaleDateString("vi-VN", { timeZone: 
 export function NoiQuyBang({ ds, quanLy, khoi = "hr" }: { ds: TaiLieu[]; quanLy: boolean; khoi?: KhoiNoiQuy }) {
   const nhom = nhomCuaKhoi(khoi);
   const router = useRouter();
+  const duongDan = usePathname();
   const [dangXuLy, startXuLy] = useTransition();
   const [loi, setLoi] = useState<string | undefined>();
   const [tb, setTb] = useState<string | undefined>();
@@ -122,12 +123,12 @@ export function NoiQuyBang({ ds, quanLy, khoi = "hr" }: { ds: TaiLieu[]; quanLy:
                 {ds2.map((t) => (
                   <li key={t.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
                     <div className="min-w-0">
-                      <Link href={`/xem-tai-lieu/noi-quy/${t.id}`} className="text-[15px] font-semibold text-muc underline-offset-4 hover:text-nhan-dam hover:underline">{t.ten}</Link>
+                      <Link href={`/xem-tai-lieu/noi-quy/${t.id}?ve=${encodeURIComponent(duongDan)}`} className="text-[15px] font-semibold text-muc underline-offset-4 hover:text-nhan-dam hover:underline">{t.ten}</Link>
                       {t.ghiChu && <p className="mt-0.5 text-[13px] text-muc-2">{t.ghiChu}</p>}
                       <p className="mt-1 text-[12px] text-muc-3">{t.tenTep} · {dungLuong(t.kichThuoc)} · {ngay(t.taoLuc)}{t.nguoiTai ? ` · ${t.nguoiTai}` : ""}</p>
                     </div>
                     <div className="flex items-center gap-3">
-                      <Link href={`/xem-tai-lieu/noi-quy/${t.id}`} className={NUT_CHU}>Xem</Link>
+                      <Link href={`/xem-tai-lieu/noi-quy/${t.id}?ve=${encodeURIComponent(duongDan)}`} className={NUT_CHU}>Xem</Link>
                       <button type="button" className={NUT_CHU} disabled={dangXuLy} onClick={() => taiVe(t.id)}>Tải về</button>
                       {quanLy && <button type="button" className={NUT_CHU_NGUY} disabled={dangXuLy} onClick={() => xoa(t)}>Xoá</button>}
                     </div>
