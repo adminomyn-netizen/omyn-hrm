@@ -41,8 +41,9 @@ export async function dungXemTruoc(ten: string, urlXem: string): Promise<XemTruo
       if (dong.length >= TOI_DA_DONG) return;
       const o: string[] = [];
       for (let c = 1; c <= Math.min(ws.columnCount, TOI_DA_COT); c++) {
-        const v = row.getCell(c).text;
-        o.push(v ?? "");
+        const o1 = row.getCell(c);
+        // Ô gộp: chỉ ô gốc mang chữ, các ô bị gộp để trống (không lặp lại chữ).
+        o.push(o1.isMerged && o1.master.address !== o1.address ? "" : (o1.text ?? ""));
       }
       dong.push(o);
     });
