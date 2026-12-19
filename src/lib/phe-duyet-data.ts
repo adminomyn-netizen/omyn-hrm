@@ -24,7 +24,9 @@ export async function docNhomMa(): Promise<Record<string, { nhom: string; dung: 
 export async function docLuong(maPhieu: string): Promise<HangLuong[]> {
   const { data } = await dbHr().from("pd_luong_duyet").select("buoc, ten_buoc, kieu, loai_nguoi, chuc_danh, nhan_vien_id, dieu_kien_truong, dieu_kien_gia_tri, dieu_kien").eq("ma_phieu", maPhieu).order("buoc");
   return ((data ?? []) as Record<string, string | number | null | object>[]).map((r) => ({
-    buoc: r.buoc as number, tenBuoc: r.ten_buoc as string | null, kieu: r.kieu as KieuBuoc, loaiNguoi: r.loai_nguoi as LoaiNguoiDuyet,
+    buoc: r.buoc as number, tenBuoc: r.ten_buoc as string | null,
+    // Bước Giám đốc: chị Lâm hoặc chị Linh một người duyệt là xong (chị Lâm chốt 19/12/2026), kể cả luồng cấu hình AND.
+    kieu: (r.loai_nguoi === "Giám đốc" && r.kieu === "AND" ? "OR" : r.kieu) as KieuBuoc, loaiNguoi: r.loai_nguoi as LoaiNguoiDuyet,
     chucDanh: r.chuc_danh as string | null, nhanVienId: r.nhan_vien_id as string | null, dieuKienTruong: r.dieu_kien_truong as string | null, dieuKienGiaTri: r.dieu_kien_gia_tri as string | null, dieuKien: docDieuKien(r.dieu_kien),
   }));
 }
