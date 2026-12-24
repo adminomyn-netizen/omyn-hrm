@@ -795,6 +795,32 @@ export async function layBanKinhRieng(nhanVienId: string | null | undefined): Pr
   return typeof v === "number" ? v : null;
 }
 
+export type MangBiChan = { khoa: string; soLan: number; lanCuoi: string; nguoi: string[]; thietBi: string[] };
+
+/** Các mạng có lần chấm công bị chặn trong 14 ngày gần nhất mà chưa nằm trong danh sách wifi văn phòng — để Quản trị nhận ra modem văn phòng vừa đổi địa chỉ. */
+export async function layMangBiChanGanDay(daLuu: readonly string[]): Promise<MangBiChan[]> {
+  const tu = new Date(Date.now() - 14 * 86_400_000).toISOString();
+  const { data, error } = await dbHr()
+    .from("cham_cong_lan_loi")
+    .select("mang, tao_luc, thiet_bi, nhan_vien(ho_ten)")
+    .not("mang", "is", null)
+    .gte("tao_luc", tu)
+    .order("tao_luc", { ascending: false })
+    .limit(500);
+  if (error || !data) return [];
+  const gom = new Map<string, MangBiChan>();
+  for (const r of data as unknown as { mang: string; tao_luc: string; thiet_bi: string | null; nhan_vien: { ho_ten: string } | null }[]) {
+    if (daLuu.includes(r.mang)) continue;
+    const g = gom.get(r.mang) ?? { khoa: r.mang, soLan: 0, lanCuoi: r.tao_luc, nguoi: [], thietBi: [] };
+    g.soLan++;
+    const ten = r.nhan_vien?.ho_ten;
+    if (ten && !g.nguoi.includes(ten)) g.nguoi.push(ten);
+    if (r.thiet_bi && !g.thietBi.includes(r.thiet_bi)) g.thietBi.push(r.thiet_bi);
+    gom.set(r.mang, g);
+  }
+  return [...gom.values()].slice(0, 5);
+}
+
 /** Cấu hình vị trí chấm công (một dòng duy nhất). Đọc bằng khoá máy chủ; bảng chỉ cho phép đọc với người đã đăng nhập. */
 export async function layViTriChamCong(): Promise<CauHinhViTri> {
   const { data, error } = await createAdminClient().from("vi_tri_cham_cong").select("ten, dia_chi, vi_do, kinh_do, ban_kinh_m, da_xac_nhan, mang_van_phong").eq("id", 1).maybeSingle();

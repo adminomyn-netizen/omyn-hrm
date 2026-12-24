@@ -164,6 +164,19 @@ export async function luuMangVanPhong(): Promise<{ ok?: true; loi?: string }> {
   return capNhatMang(truoc, sau, "THEM_MANG");
 }
 
+/** Thêm một mạng lấy từ nhật ký chấm công bị chặn (vd modem văn phòng vừa đổi địa chỉ): Quản trị xác nhận đó là wifi văn phòng. Chỉ nhận mạng có thật trong nhật ký 14 ngày gần nhất. */
+export async function luuMangTuLanLoi(khoa: string): Promise<{ ok?: true; loi?: string }> {
+  if (!(await coVaiTro(["admin", "ky_thuat"]))) return { loi: "Chỉ Quản trị và Kỹ thuật mới lưu được mạng văn phòng." };
+  const k = khoaMang(khoa);
+  if (!k) return { loi: "Mạng không hợp lệ." };
+  const tu = new Date(Date.now() - 14 * 86_400_000).toISOString();
+  const { data } = await dbHr().from("cham_cong_lan_loi").select("id").eq("mang", k).gte("tao_luc", tu).limit(1);
+  if (!data?.length) return { loi: "Không thấy mạng này trong các lần chấm công bị chặn gần đây." };
+  const truoc = (await layViTriChamCong()).mangVanPhong ?? [];
+  if (truoc.includes(k)) return { ok: true };
+  return capNhatMang(truoc, [...truoc, k].slice(-TOI_DA_MANG_VAN_PHONG), "THEM_MANG");
+}
+
 /** Bỏ một mạng khỏi danh sách mạng văn phòng. */
 export async function boMangVanPhong(khoa: string): Promise<{ ok?: true; loi?: string }> {
   if (!(await coVaiTro(["admin", "ky_thuat"]))) return { loi: "Chỉ Quản trị và Kỹ thuật mới sửa được mạng văn phòng." };

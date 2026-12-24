@@ -13,6 +13,7 @@ import {
   layHoSoChamCong,
   layViTriChamCong,
   layBanKinhRieng,
+  layMangBiChanGanDay,
   thangHienTaiHCM,
 } from "@/lib/data";
 import { layNguoiDungDaDuyet } from "@/lib/auth";
@@ -168,7 +169,7 @@ export default async function TrangChamCong({ searchParams }: { searchParams: Pr
       />
       <MucTrang tieuDe="Vị trí chấm công">
         <DatViTriVanPhong ten={viTri.ten} diaChi={viTri.diaChi} banKinhM={viTri.banKinhM} daXacNhan={viTri.daXacNhan} />
-        <MangVanPhong ds={viTri.mangVanPhong ?? []} mangHienTai={khoaMang((await headers()).get("x-forwarded-for") ?? (await headers()).get("x-real-ip"))} daKhoa={viTri.daXacNhan} />
+        <MangVanPhong ds={viTri.mangVanPhong ?? []} mangBiChan={await layMangBiChanGanDay(viTri.mangVanPhong ?? [])} mangHienTai={khoaMang((await headers()).get("x-forwarded-for") ?? (await headers()).get("x-real-ip"))} daKhoa={viTri.daXacNhan} />
       </MucTrang>
       <KhuVucLich tieuDe="Lịch chấm công" nam={nam} thang={thang} tu={tu} den={den} suKien={suKien} homNay={macDinh} />
       <MucTrang tieuDe="Chấm công hôm nay">
